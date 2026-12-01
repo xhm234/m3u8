@@ -18,10 +18,14 @@
   }
   /* 最大化：铺满整个屏幕的伪全屏 */
   .slot.fs { position: fixed; inset: 0; z-index: 70; width: 100%; height: 100%; border: none; }
+  /* 长按拖拽中高亮 */
+  .slot.dragging { outline: 3px solid #4da3ff; outline-offset: -3px; z-index: 20; }
 
   /* 每路工具条（默认隐藏，激活窗口才显示） */
   .tool-row { display: none; align-items: center; gap: 16px; padding: 8px 12px; background: #000; }
   .slot.active .tool-row { display: flex; }
+  /* 无操作 3 秒后自动隐藏该路全部控件 */
+  .slot.idle .tool-row, .slot.idle .center-ctrl, .slot.idle .progress-row { display: none !important; }
   .tool-row .spacer { flex: 1; }
   .icon-btn {
     background: none; border: none; color: #fff; font-size: 15px;
@@ -37,6 +41,7 @@
     display: flex; align-items: center; justify-content: center; overflow: hidden;
   }
   .screen video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .screen.cover video { object-fit: cover; }
   .screen.rot90 video { transform: rotate(90deg); }
   .screen.rot180 video { transform: rotate(180deg); }
   .screen.rot270 video { transform: rotate(270deg); }
@@ -208,6 +213,7 @@ let activeSlot = null;
 let lastSlot = null;
 let locked = false;
 const SPEEDS = [0.5, 1, 1.5, 2];
+const CTRL_HIDE_MS = 3000;
 
 function fmt(sec) {
   if (!isFinite(sec) || sec < 0) return "00:00";
@@ -224,6 +230,7 @@ const ICON = {
   mute: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4-2.7-2.7z"/></svg>',
   full: '<svg viewBox="0 0 24 24"><path d="M5 5h5V3H3v7h2V5zm14 0h-5V3h7v7h-2V5zM5 19h5v2H3v-7h2v5zm14 0h-5v2h7v-7h-2v5z"/></svg>',
   rotate: '<svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>',
+  fit: '<svg viewBox="0 0 24 24"><path d="M4 4h4v2H6v2H4V4zm12 0h4v4h-2V6h-2V4zM4 14h2v2h2v4H4v-4zm14 0h2v4h-4v-2h2v-2z"/></svg>',
   crop: '<svg viewBox="0 0 24 24"><path d="M7 2v2H4v3H2V2h5zm13 13h3v5h-5v-2h3v-3zM2 16h3v3h3v2H2v-5zm17-5V8h3v5h-3z"/></svg>',
   film: '<svg viewBox="0 0 24 24"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm2 2v2h2V5H6zm4 0v2h2V5h-2zm4 0v2h2V5h-2zm4 0v2h2V5h-2zM6 9v2h2V9H6zm10 0v2h2V9h-2zM6 13v2h2v-2H6zm10 0v2h2v-2h-2zM6 17v2h2v-2H6zm4 0v2h2v-2h-2zm4 0v2h2v-2h-2z"/></svg>',
   flag: '<svg viewBox="0 0 24 24"><path d="M5 3v18h2v-7h11l-3-4 3-4H7V3H5z"/></svg>'
@@ -267,6 +274,51 @@ function applyPreset(p) {
   });
 }
 
+/* ===== 控件自动隐藏 / 选中态 ===== */
+function showCtrl(slot) {
+  if (!slot) return;
+  slot.el.classList.remove("idle");
+  clearTimeout(slot.idleTimer);
+  slot.idleTimer = setTimeout(() => slot.el.classList.add("idle"), CTRL_HIDE_MS);
+}
+function activateSlot(slot) {
+  if (!slot) return;
+  slots.forEach(s => s.el.classList.remove("active"));
+  slot.el.classList.add("active");
+  lastSlot = slot;
+  showCtrl(slot);
+  refreshCloseBtn();
+}
+function refreshCloseBtn() {
+  const hasSource = slots.some(s => s.media);
+  $("#bClose").classList.toggle("off", !hasSource);
+}
+function toggleFit(slot) {
+  slot.fitCover = !slot.fitCover;
+  slot.screen.classList.toggle("cover", slot.fitCover);
+  slot.fitBtn.classList.toggle("on", slot.fitCover);
+  toast(slot.fitCover ? "铺满画面（可能裁切）" : "完整显示（留黑边）");
+}
+
+/* ===== 防熄屏：有视频在播则保持常亮，全暂停恢复系统熄屏 ===== */
+let wakeLock = null;
+async function refreshWakeLock() {
+  if (!("wakeLock" in navigator)) return;
+  const playing = slots.some(s => s.media && !s.media.paused && !s.media.ended);
+  if (playing) {
+    if (!wakeLock) {
+      try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) { wakeLock = null; }
+      if (wakeLock) wakeLock.onrelease = () => { wakeLock = null; };
+    }
+  } else if (wakeLock) {
+    try { await wakeLock.release(); } catch (e) {}
+    wakeLock = null;
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshWakeLock();
+});
+
 /* ===== 单路 ===== */
 function createSlot(index) {
   const el = document.createElement("div");
@@ -279,6 +331,7 @@ function createSlot(index) {
         <svg viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 4v6h10V7H7z"/></svg>
       </button>
       <button class="icon-btn act-rotate" title="旋转">${ICON.rotate}</button>
+      <button class="icon-btn act-fit" title="画面适配">${ICON.fit}</button>
       <button class="icon-btn act-full" title="全屏">${ICON.full}</button>
       <div class="spacer"></div>
       <button class="icon-btn act-add" title="添加">
@@ -306,7 +359,8 @@ function createSlot(index) {
 
   const slot = {
     index, el, media: null, hls: null, speedIdx: 0, rotation: 0, isAudio: false,
-    fileId: null, fileName: "", srcUrl: "", _objectUrl: "",
+    fitCover: false, idleTimer: null, name: "", _detach: null,
+    srcUrl: "",
     screen: el.querySelector(".screen"),
     placeholder: el.querySelector(".placeholder"),
     audioCard: el.querySelector(".audio-card"),
@@ -318,33 +372,34 @@ function createSlot(index) {
     muteBtn: el.querySelector(".act-mute"),
     speedBtn: el.querySelector(".act-speed"),
     mainBtn: el.querySelector(".act-main"),
+    fitBtn: el.querySelector(".act-fit"),
   };
 
-  const pick = () => { lastSlot = slot; openModal(slot); };
+  const pick = () => { activateSlot(slot); openModal(slot); };
   el.querySelector(".act-add").onclick = pick;
   el.querySelector(".placeholder").onclick = pick;
-  el.querySelector(".act-toggle").onclick = () => { lastSlot = slot; togglePlay(slot); };
-  el.querySelector(".act-back30").onclick = () => seekBy(slot, -30);
-  el.querySelector(".act-fwd30").onclick = () => seekBy(slot, 30);
+  el.querySelector(".act-toggle").onclick = () => { activateSlot(slot); togglePlay(slot); };
+  el.querySelector(".act-back30").onclick = () => { activateSlot(slot); seekBy(slot, -30); };
+  el.querySelector(".act-fwd30").onclick = () => { activateSlot(slot); seekBy(slot, 30); };
   el.querySelector(".act-full").onclick = () => fullscreen(slot);
-  el.querySelector(".act-rotate").onclick = () => rotate(slot);
-  el.querySelector(".act-main").onclick = () => toggleMain(slot);
-  slot.muteBtn.onclick = () => toggleMute(slot);
-  slot.speedBtn.onclick = () => cycleSpeed(slot);
+  el.querySelector(".act-rotate").onclick = () => { activateSlot(slot); rotate(slot); };
+  el.querySelector(".act-main").onclick = () => { activateSlot(slot); toggleMain(slot); };
+  slot.muteBtn.onclick = () => { activateSlot(slot); toggleMute(slot); };
+  slot.speedBtn.onclick = () => { activateSlot(slot); cycleSpeed(slot); };
+  slot.fitBtn.onclick = () => { activateSlot(slot); toggleFit(slot); };
 
   slot.progress.oninput = () => {
     if (!slot.media || !isFinite(slot.media.duration)) return;
     slot.media.currentTime = slot.progress.value / 100 * slot.media.duration;
+    showCtrl(slot);
   };
   slot.screen.onclick = e => {
     if (e.target.closest(".icon-btn, .center-ctrl, .placeholder")) return;
-    if (!slot.media || locked) return;
-    const wasActive = slot.el.classList.contains("active");
-    slots.forEach(s => s.el.classList.remove("active"));
-    if (!wasActive) slot.el.classList.add("active");
+    activateSlot(slot);
   };
 
   document.getElementById('stage').appendChild(el);
+  bindDrag(slot);
   slots.push(slot);
 }
 
@@ -352,19 +407,16 @@ function isAudioName(str) { return /\.(mp3|aac|m4a|wav|ogg|flac)(\?|$)/i.test(st
 
 function bindEvents(slot, startAt = 0) {
   const m = slot.media;
-  m.addEventListener("loadedmetadata", () => {
-    if (startAt && isFinite(m.duration)) m.currentTime = startAt;
-    slot.tDur.textContent = fmt(m.duration);
-  });
-  m.addEventListener("timeupdate", () => {
-    if (!isFinite(m.duration)) return;
-    slot.tCur.textContent = fmt(m.currentTime);
-    slot.progress.value = m.currentTime / m.duration * 100;
-  });
-  m.addEventListener("play", () => setMainIcon(slot, false));
-  m.addEventListener("pause", () => setMainIcon(slot, true));
-  m.addEventListener("ended", () => setMainIcon(slot, true));
-  m.addEventListener("error", () => toast("第" + (slot.index + 1) + "路加载失败"));
+  const h = {
+    loadedmetadata: () => { if (startAt && isFinite(m.duration)) m.currentTime = startAt; slot.tDur.textContent = fmt(m.duration); },
+    timeupdate: () => { if (!isFinite(m.duration)) return; slot.tCur.textContent = fmt(m.currentTime); slot.progress.value = m.currentTime / m.duration * 100; },
+    play: () => { setMainIcon(slot, false); refreshWakeLock(); },
+    pause: () => { setMainIcon(slot, true); refreshWakeLock(); },
+    ended: () => { setMainIcon(slot, true); refreshWakeLock(); },
+    error: () => toast("第" + (slot.index + 1) + "路加载失败")
+  };
+  Object.entries(h).forEach(([k, fn]) => m.addEventListener(k, fn));
+  slot._detach = () => Object.entries(h).forEach(([k, fn]) => m.removeEventListener(k, fn));
 }
 
 function setMainIcon(slot, paused) {
@@ -420,13 +472,11 @@ function fullscreen(slot) {
 }
 
 function loadSource(slot, { file, url }, startAt = 0) {
+  if (slot._detach) { slot._detach(); slot._detach = null; }
   if (slot.hls) { slot.hls.destroy(); slot.hls = null; }
   // 清理旧媒体元素，避免残留叠加导致黑屏/不居中
   slot.screen.querySelectorAll("video,audio").forEach(el => el.remove());
   if (slot.media) { slot.media.pause(); slot.media.src = ""; slot.media = null; }
-  // 释放旧本地文件链接与数据库记录
-  if (slot.fileId) idbDel(slot.fileId);
-  if (slot._objectUrl) URL.revokeObjectURL(slot._objectUrl);
   // 重置旋转、进度、时间
   slot.screen.classList.remove("rot90", "rot180", "rot270");
   slot.rotation = 0;
@@ -435,6 +485,7 @@ function loadSource(slot, { file, url }, startAt = 0) {
   slot.tDur.textContent = "00:00";
 
   const name = file ? file.name : url;
+  slot.name = name;
   slot.isAudio = isAudioName(name);
   const media = document.createElement(slot.isAudio ? "audio" : "video");
   media.playsInline = true;
@@ -446,17 +497,10 @@ function loadSource(slot, { file, url }, startAt = 0) {
     if (/\.m3u8(\?|$)/i.test(file.name)) {
       toast("本地 .m3u8 列表受浏览器限制，请改用网络链接方式加载");
     }
-    slot.fileId = "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-    slot.fileName = file.name;
     slot.srcUrl = "";
-    idbPut(slot.fileId, file);
-    slot._objectUrl = URL.createObjectURL(file);
-    media.src = slot._objectUrl;
+    media.src = URL.createObjectURL(file);
   } else if (url) {
-    slot.fileId = null;
-    slot.fileName = "";
     slot.srcUrl = url;
-    slot._objectUrl = "";
     const isHls = /m3u8(\?|$)/i.test(url);
     if (isHls && window.Hls && Hls.isSupported()) {
       slot.hls = new Hls({ maxBufferLength: 30 });
@@ -485,19 +529,113 @@ function loadSource(slot, { file, url }, startAt = 0) {
   // 控件保持隐藏，点击该窗口才显示；自动播放
   slots.forEach(s => s.el.classList.remove("active"));
   media.play().catch(() => toast("浏览器限制，请再点一次播放"));
+  refreshCloseBtn();
+  refreshWakeLock();
 }
 
 function closeSlot(slot) {
-  if (!slot) return Promise.resolve();
+  if (!slot) return;
+  if (slot._detach) { slot._detach(); slot._detach = null; }
   if (slot.hls) { slot.hls.destroy(); slot.hls = null; }
   if (slot.media) { slot.media.pause(); slot.media.src = ""; slot.media = null; }
-  const del = slot.fileId ? idbDel(slot.fileId) : Promise.resolve();
-  if (slot._objectUrl) URL.revokeObjectURL(slot._objectUrl);
-  slot.srcUrl = ""; slot.fileId = null; slot.fileName = ""; slot._objectUrl = "";
-  slot.el.classList.remove("active");
+  slot.srcUrl = ""; slot.name = "";
+  slot.fitCover = false;
+  slot.screen.classList.remove("cover");
+  slot.fitBtn && slot.fitBtn.classList.remove("on");
+  slot.el.classList.remove("active", "idle");
+  clearTimeout(slot.idleTimer);
   slot.audioCard.style.display = "none";
   slot.placeholder.style.display = "flex";
-  return del;
+  refreshWakeLock();
+  refreshCloseBtn();
+}
+
+/* ===== 长按拖拽互换窗口 ===== */
+let dragSlot = null, dragMoved = false, pressTimer = null;
+let startX = 0, startY = 0;
+
+function slotFromPoint(x, y) {
+  const node = document.elementFromPoint(x, y);
+  if (!node) return null;
+  const el = node.closest(".slot");
+  return slots.find(s => s.el === el) || null;
+}
+
+function refreshSlotAfterSwap(slot) {
+  slot.screen.classList.remove("rot90", "rot180", "rot270", "cover");
+  if (slot.rotation === 90) slot.screen.classList.add("rot90");
+  else if (slot.rotation === 180) slot.screen.classList.add("rot180");
+  else if (slot.rotation === 270) slot.screen.classList.add("rot270");
+  slot.screen.classList.toggle("cover", slot.fitCover);
+  slot.fitBtn.classList.toggle("on", slot.fitCover);
+  slot.speedBtn.textContent = SPEEDS[slot.speedIdx] + "×";
+  slot.audioName.textContent = slot.name || "";
+  if (slot.media) {
+    slot.placeholder.style.display = "none";
+    slot.audioCard.style.display = slot.isAudio ? "flex" : "none";
+    const m = slot.media;
+    slot.muteBtn.innerHTML = m.muted ? ICON.mute : ICON.volume;
+    slot.tDur.textContent = fmt(m.duration);
+    slot.tCur.textContent = fmt(m.currentTime);
+    slot.progress.value = isFinite(m.duration) ? m.currentTime / m.duration * 100 : 0;
+  } else {
+    slot.placeholder.style.display = "flex";
+    slot.audioCard.style.display = "none";
+  }
+}
+
+function swapSlots(a, b) {
+  const snap = s => ({
+    media: s.media, hls: s.hls, srcUrl: s.srcUrl, isAudio: s.isAudio,
+    fitCover: s.fitCover, rotation: s.rotation, speedIdx: s.speedIdx, name: s.name
+  });
+  const sa = snap(a), sb = snap(b);
+  // 解绑旧事件，避免闭包写串到原窗口
+  if (a._detach) { a._detach(); a._detach = null; }
+  if (b._detach) { b._detach(); b._detach = null; }
+  // 从画面层移除媒体元素
+  if (sa.media) a.screen.removeChild(sa.media);
+  if (sb.media) b.screen.removeChild(sb.media);
+  const apply = (slot, src) => {
+    slot.media = src.media; slot.hls = src.hls; slot.srcUrl = src.srcUrl; slot.isAudio = src.isAudio;
+    slot.fitCover = src.fitCover; slot.rotation = src.rotation; slot.speedIdx = src.speedIdx; slot.name = src.name;
+    if (slot.media) slot.screen.insertBefore(slot.media, slot.center);
+    refreshSlotAfterSwap(slot);
+    if (slot.media) bindEvents(slot, 0);
+  };
+  apply(a, sb);
+  apply(b, sa);
+}
+
+function bindDrag(slot) {
+  const el = slot.el;
+  const onStart = (x, y) => {
+    startX = x; startY = y; dragMoved = false;
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
+      dragSlot = slot; el.classList.add("dragging"); showCtrl(slot);
+      if (navigator.vibrate) navigator.vibrate(10);
+    }, 500);
+  };
+  const onMove = (x, y) => {
+    if (!dragSlot) { clearTimeout(pressTimer); return; }
+    if (Math.abs(x - startX) > 8 || Math.abs(y - startY) > 8) dragMoved = true;
+  };
+  const onEnd = (x, y) => {
+    clearTimeout(pressTimer);
+    if (dragSlot && dragMoved) {
+      const target = slotFromPoint(x, y);
+      if (target && target !== dragSlot) { swapSlots(dragSlot, target); toast("已互换窗口"); }
+    }
+    el.classList.remove("dragging"); dragSlot = null; dragMoved = false;
+  };
+  const skip = e => e.target.closest(".icon-btn, .center-ctrl, .placeholder, .progress-row, .audio-card");
+  el.addEventListener("touchstart", e => { if (!skip(e)) onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+  el.addEventListener("touchmove", e => onMove(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  el.addEventListener("touchend", e => onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY));
+  el.addEventListener("mousedown", e => { if (!skip(e)) onStart(e.clientX, e.clientY); });
+  el.addEventListener("mousemove", e => onMove(e.clientX, e.clientY));
+  el.addEventListener("mouseup", e => onEnd(e.clientX, e.clientY));
 }
 
 /* ===== 弹窗 ===== */
@@ -553,7 +691,12 @@ $("#bAdd").onclick = () => {
   const empty = slots.find(s => !s.media);
   openModal(empty || lastSlot || slots[0]);
 };
-$("#bClose").onclick = () => closeSlot(lastSlot || slots[0]);
+$("#bClose").onclick = () => {
+  const target = slots.find(s => s.el.classList.contains("active")) || lastSlot;
+  if (!slots.some(s => s.media)) { toast("当前没有可关闭的通道"); return; }
+  if (!target || !target.media) { toast("请先点选要关闭的窗口"); return; }
+  closeSlot(target);
+};
 $("#bLayout").onclick = openLayout;
 
 $("#bPlay").onclick = () => {
@@ -565,8 +708,9 @@ $("#bPlay").onclick = () => {
   });
   if (!any) toast("还没有加载任何视频");
   else if (fail === slots.filter(s => s.media).length) toast("播放被浏览器拦截，请再点一次");
+  refreshWakeLock();
 };
-$("#bPause").onclick = () => slots.forEach(s => s.media && s.media.pause());
+$("#bPause").onclick = () => { slots.forEach(s => s.media && s.media.pause()); refreshWakeLock(); };
 
 let globalMuted = true;
 function refreshMuteIcon() { $("#bMute").innerHTML = globalMuted ? ICON.mute : ICON.volume; }
@@ -576,63 +720,16 @@ $("#bMute").onclick = () => {
   refreshMuteIcon();
 };
 
-/* ===== 保存 / 恢复会话：网络链接存 localStorage，本地文件二进制存 IndexedDB ===== */
+/* ===== 保存 / 恢复会话：只持久化布局、网络链接与进度；本地文件刷新后需重选 ===== */
 const SAVE_KEY = "splitPlayerSave";
-const DB_NAME = "splitPlayerDB", STORE = "files";
-let _db = null;
-function idbOpen() {
-  if (_db) return Promise.resolve(_db);
-  return new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, 1);
-    r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE); };
-    r.onsuccess = () => { _db = r.result; res(_db); };
-    r.onerror = () => rej(r.error);
-  });
-}
-async function idbPut(id, file) {
-  const db = await idbOpen();
-  return new Promise((res, rej) => {
-    const tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).put(file, id);
-    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
-  });
-}
-async function idbGet(id) {
-  const db = await idbOpen();
-  return new Promise((res, rej) => {
-    const r = db.transaction(STORE).objectStore(STORE).get(id);
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-  });
-}
-async function idbDel(id) {
-  if (!id) return;
-  const db = await idbOpen();
-  return new Promise((res, rej) => {
-    const tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).delete(id);
-    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
-  });
-}
-async function idbClear() {
-  const db = await idbOpen();
-  return new Promise((res, rej) => {
-    const tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).clear();
-    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
-  });
-}
-
 function saveSession() {
   const items = slots.map(s => ({
-    kind: s.fileId ? "local" : "url",
-    fileId: s.fileId || "",
-    name: s.fileName || "",
     url: s.srcUrl || "",
     progress: s.media && isFinite(s.media.duration) ? s.media.currentTime : 0
-  })).filter(it => it.kind === "url" ? !!it.url : !!it.fileId);
+  })).filter(it => it.url);
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ presetId: curPreset.id, items }));
-    toast("已保存布局、文件和进度");
+    toast("已保存布局、链接和进度");
   } catch (e) {
     toast("保存失败：浏览器存储不可用（隐私模式或存储空间不足）");
   }
@@ -640,24 +737,16 @@ function saveSession() {
 function clearSession() {
   localStorage.removeItem(SAVE_KEY);
   slots.forEach(closeSlot);
-  idbClear().then(() => toast("已清空保存"));
+  toast("已清空保存");
 }
-async function restoreSession() {
+function restoreSession() {
   let data;
   try { data = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return; }
   if (!data) return;
   const p = PRESETS.find(x => x.id === data.presetId) || PRESETS[0];
   applyPreset(p);
-  (data.items || []).forEach(async (it, i) => {
-    if (!slots[i]) return;
-    if (it.kind === "local" && it.fileId) {
-      try {
-        const f = await idbGet(it.fileId);
-        if (f) loadSource(slots[i], { file: f }, it.progress);
-      } catch (e) { toast("本地文件读取失败"); }
-    } else if (it.url) {
-      loadSource(slots[i], { url: it.url }, it.progress);
-    }
+  (data.items || []).forEach((it, i) => {
+    if (it.url && slots[i]) loadSource(slots[i], { url: it.url }, it.progress);
   });
 }
 $("#bSave").onclick = saveSession;
@@ -706,6 +795,7 @@ $("#layoutMask").onclick = e => { if (e.target === $("#layoutMask")) closeLayout
 /* ===== 初始化默认布局 ===== */
 applyPreset(PRESETS[0]);
 refreshMuteIcon();
+refreshCloseBtn();
 restoreSession();
 </script>
 </body>
