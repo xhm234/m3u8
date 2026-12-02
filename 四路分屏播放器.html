@@ -406,7 +406,7 @@ function createSlot(index) {
     </div>`;
 
   const slot = {
-    index, el, media: null, hls: null, speedIdx: 0, rotation: 0, isAudio: false,
+    index, el, media: null, hls: null, speedIdx: 1, rotation: 0, isAudio: false,
     fitCover: false, idleTimer: null, name: "", _detach: null, titleOverride: "",
     srcUrl: "",
     screen: el.querySelector(".screen"),
@@ -590,10 +590,14 @@ function setTitle(slot) {
 
 function bindEvents(slot, startAt = 0) {
   const m = slot.media;
+  const syncRate = () => {
+    const target = SPEEDS[slot.speedIdx];
+    if (Math.abs((m.playbackRate || 1) - target) > 1e-6) m.playbackRate = target;
+  };
   const h = {
-    loadedmetadata: () => { if (startAt && isFinite(m.duration)) m.currentTime = startAt; slot.tDur.textContent = fmt(m.duration); },
+    loadedmetadata: () => { if (startAt && isFinite(m.duration)) m.currentTime = startAt; syncRate(); slot.tDur.textContent = fmt(m.duration); },
     timeupdate: () => { if (!isFinite(m.duration)) return; slot.tCur.textContent = fmt(m.currentTime); slot.progress.value = m.currentTime / m.duration * 100; },
-    play: () => { setMainIcon(slot, false); refreshWakeLock(); },
+    play: () => { syncRate(); setMainIcon(slot, false); refreshWakeLock(); },
     pause: () => { setMainIcon(slot, true); refreshWakeLock(); },
     ended: () => { setMainIcon(slot, true); refreshWakeLock(); },
     error: () => toast("第" + (slot.index + 1) + "路加载失败")
@@ -676,6 +680,8 @@ function loadSource(slot, { file, url, title }, startAt = 0) {
   media.preload = "metadata";
   media.muted = true;   // 默认静音，保证多路同播不被系统掐断；单路可单独开声
   media.volume = 0;
+  media.playbackRate = SPEEDS[slot.speedIdx]; // 与档位保持一致，避免落到最慢档
+  slot.speedBtn.textContent = SPEEDS[slot.speedIdx] + "×";
 
   if (file) {
     if (/\.m3u8(\?|$)/i.test(file.name)) {
@@ -711,6 +717,9 @@ function loadSource(slot, { file, url, title }, startAt = 0) {
   bindEvents(slot, startAt);
   setMainIcon(slot, true);
   slot.muteBtn.innerHTML = ICON.mute;
+  // iOS WebKit 常在播放启动后才让 playbackRate 生效，延时二次校正档位速率
+  const probe = media;
+  setTimeout(() => { if (slot.media === probe) probe.playbackRate = SPEEDS[slot.speedIdx]; }, 300);
   // 控件保持隐藏，点击该窗口才显示；自动播放
   slots.forEach(s => s.el.classList.remove("active"));
   media.play().catch(() => toast("浏览器限制，请再点一次播放"));
@@ -776,7 +785,8 @@ function swapSlots(a, b) {
   const snap = s => ({
     media: s.media, hls: s.hls, srcUrl: s.srcUrl, isAudio: s.isAudio,
     fitCover: s.fitCover, rotation: s.rotation, speedIdx: s.speedIdx, name: s.name,
-    titleOverride: s.titleOverride
+    titleOverride: s.titleOverride,
+    rate: s.media ? s.media.playbackRate : 1
   });
   const sa = snap(a), sb = snap(b);
   // 解绑旧事件，避免闭包写串到原窗口
@@ -787,12 +797,15 @@ function swapSlots(a, b) {
   if (sb.media) b.screen.removeChild(sb.media);
   const apply = (slot, src) => {
     slot.media = src.media; slot.hls = src.hls; slot.srcUrl = src.srcUrl; slot.isAudio = src.isAudio;
-    slot.fitCover = src.fitCover; slot.rotation = src.rotation; slot.speedIdx = src.speedIdx;
+    slot.fitCover = src.fitCover; slot.rotation = src.rotation;
     slot.name = src.name; slot.titleOverride = src.titleOverride;
+    // 以媒体真实速率为准：写回真实 playbackRate，再反推匹配档位；匹配不到就保留原档位，避免被打成最慢档(0.5×)
+    const real = src.rate || 1;
+    const matched = SPEEDS.findIndex(v => Math.abs(v - real) < 1e-6);
+    slot.speedIdx = matched >= 0 ? matched : src.speedIdx;
     if (slot.media) {
       slot.screen.insertBefore(slot.media, slot.center);
-      // 重新挂载后把倍速档位写回媒体元素，避免 playbackRate 回落成默认/最低档(0.5×)
-      slot.media.playbackRate = SPEEDS[slot.speedIdx];
+      slot.media.playbackRate = real;
     }
     refreshSlotAfterSwap(slot);
     if (slot.media) bindEvents(slot, 0);
@@ -941,6 +954,7 @@ function saveSession() {
   const items = slots.map(s => ({
     url: s.srcUrl || "",
     title: s.titleOverride || "",
+    speedIdx: s.speedIdx,
     progress: s.media && isFinite(s.media.duration) ? s.media.currentTime : 0
   })).filter(it => it.url);
   try {
@@ -977,7 +991,10 @@ function restoreSession() {
   const p = PRESETS.find(x => x.id === data.presetId) || PRESETS[0];
   applyPreset(p);
   (data.items || []).forEach((it, i) => {
-    if (it.url && slots[i]) loadSource(slots[i], { url: it.url, title: it.title || "" }, it.progress);
+    if (it.url && slots[i]) {
+      slots[i].speedIdx = (typeof it.speedIdx === "number" && it.speedIdx >= 0 && it.speedIdx < SPEEDS.length) ? it.speedIdx : 1;
+      loadSource(slots[i], { url: it.url, title: it.title || "" }, it.progress);
+    }
   });
 }
 $("#bSave").onclick = saveSession;
