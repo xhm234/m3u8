@@ -283,9 +283,16 @@ function applyPreset(p) {
   const stage = $("#stage");
   stage.style.gridTemplateColumns = p.cols;
   stage.style.gridTemplateRows = p.rows;
-  slots.forEach((s, i) => {
-    if (i < p.count) {
+  // 缩容/扩容时优先保留有媒体的槽，空槽用来补齐；超出数量的槽再隐藏。
+  // 避免“视频落在靠后槽位，切到更少路数时被 display:none 藏掉、只剩一路画面”。
+  const keep = [];
+  slots.forEach(s => { if (s.media && keep.length < p.count) keep.push(s); });
+  slots.forEach(s => { if (!s.media && keep.length < p.count) keep.push(s); });
+  const visSet = new Set(keep);
+  slots.forEach(s => {
+    if (visSet.has(s)) {
       s.el.style.display = "flex";
+      const i = keep.indexOf(s);
       const c = p.cells[i];
       s.el.style.gridRow = c.r;
       s.el.style.gridColumn = c.c;
@@ -323,19 +330,36 @@ function toggleFit(slot) {
 
 /* ===== 防熄屏：有视频在播则保持常亮，全暂停恢复系统熄屏 ===== */
 let wakeLock = null;
+let wakeRetryTimer = null;
+let wakeWarned = false;
+function wakeSupported() { return "wakeLock" in navigator; }
 async function refreshWakeLock() {
-  if (!("wakeLock" in navigator)) return;
+  if (!wakeSupported()) {
+    // iOS Safari 等不支持唤醒锁的环境：网页无法阻止系统锁屏，仅在首次播放时提示一次
+    if (!wakeWarned && slots.some(s => s.media && !s.media.paused)) {
+      wakeWarned = true;
+      toast("当前浏览器不支持保持常亮，可在系统设置把自动锁定设为“永不”");
+    }
+    return;
+  }
   const playing = slots.some(s => s.media && !s.media.paused && !s.media.ended);
   if (playing) {
     if (!wakeLock) {
-      try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) { wakeLock = null; }
-      if (wakeLock) wakeLock.onrelease = () => { wakeLock = null; };
+      try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) { wakeLock = null; return; }
+      wakeLock.onrelease = () => {
+        wakeLock = null;
+        // 锁被系统回收后，若仍有播放则稍候重试
+        clearTimeout(wakeRetryTimer);
+        wakeRetryTimer = setTimeout(refreshWakeLock, 1000);
+      };
     }
   } else if (wakeLock) {
     try { await wakeLock.release(); } catch (e) {}
     wakeLock = null;
   }
 }
+// 定时复检：覆盖锁被后台回收、播放状态变化等情况
+setInterval(refreshWakeLock, 3000);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") refreshWakeLock();
 });
