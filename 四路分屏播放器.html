@@ -120,8 +120,11 @@
     width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #444;
     background: #000; color: #fff; font-size: 14px; margin-bottom: 10px;
   }
-  .modal .row { display: flex; gap: 10px; }
+  .modal .row { display: flex; gap: 10px; margin-bottom: 10px; }
   .modal .row .opt { margin-bottom: 0; flex: 1; text-align: center; }
+  .modal .row.cancel-row { margin-bottom: 0; margin-top: 12px; }
+  .modal .opt-ghost { background: #242426; color: #bbb; }
+  .modal .opt-ghost:active { background: #2c2c2e; }
   .toast {
     position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%);
     background: rgba(0,0,0,.85); padding: 10px 16px; border-radius: 10px; font-size: 13px;
@@ -193,8 +196,8 @@
       <button class="opt" id="pasteLink">📋 粘贴并加载</button>
       <button class="opt" id="confirmLink">加载链接</button>
     </div>
-    <div class="row">
-      <button class="opt" id="cancelModal">取消</button>
+    <div class="row cancel-row">
+      <button class="opt opt-ghost" id="cancelModal">取消</button>
     </div>
   </div>
 </div>
@@ -627,7 +630,7 @@ function fullscreen(slot) {
   node.classList.add("fs");
 }
 
-function loadSource(slot, { file, url }, startAt = 0) {
+function loadSource(slot, { file, url, title }, startAt = 0) {
   if (slot._detach) { slot._detach(); slot._detach = null; }
   if (slot.hls) { slot.hls.destroy(); slot.hls = null; }
   // 清理旧媒体元素，避免残留叠加导致黑屏/不居中
@@ -642,6 +645,7 @@ function loadSource(slot, { file, url }, startAt = 0) {
 
   const name = file ? file.name : url;
   slot.name = name;
+  slot.titleOverride = title || "";
   slot.isAudio = isAudioName(name);
   const media = document.createElement(slot.isAudio ? "audio" : "video");
   media.playsInline = true;
@@ -902,19 +906,35 @@ const SAVE_KEY = "splitPlayerSave";
 function saveSession() {
   const items = slots.map(s => ({
     url: s.srcUrl || "",
+    title: s.titleOverride || "",
     progress: s.media && isFinite(s.media.duration) ? s.media.currentTime : 0
   })).filter(it => it.url);
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ presetId: curPreset.id, items }));
-    toast("已保存布局、链接和进度");
+    toast("已保存布局、标题、链接和进度");
   } catch (e) {
     toast("保存失败：浏览器存储不可用（隐私模式或存储空间不足）");
   }
 }
+function clearClipboard() {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText("").catch(() => {});
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = "";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  } catch (e) {}
+}
 function clearSession() {
   localStorage.removeItem(SAVE_KEY);
   slots.forEach(closeSlot);
-  toast("已清空保存");
+  clearClipboard();
+  toast("已清空保存与剪贴板");
 }
 function restoreSession() {
   let data;
@@ -923,7 +943,7 @@ function restoreSession() {
   const p = PRESETS.find(x => x.id === data.presetId) || PRESETS[0];
   applyPreset(p);
   (data.items || []).forEach((it, i) => {
-    if (it.url && slots[i]) loadSource(slots[i], { url: it.url }, it.progress);
+    if (it.url && slots[i]) loadSource(slots[i], { url: it.url, title: it.title || "" }, it.progress);
   });
 }
 $("#bSave").onclick = saveSession;
@@ -984,8 +1004,7 @@ function pushStream(url, title) {
     target = vis[vis.length - 1];
   }
   if (!target) return;
-  loadSource(target, { url });
-  if (title) { target.titleOverride = title; target.name = title; setTitle(target); }
+  loadSource(target, { url, title });
   toast("已接收推送 → 第" + (target.index + 1) + "路");
 }
 
