@@ -18,10 +18,14 @@
   }
   /* 最大化：铺满整个屏幕的伪全屏 */
   .slot.fs { position: fixed; inset: 0; z-index: 70; width: 100%; height: 100%; border: none; }
+  /* 长按拖拽中高亮 */
+  .slot.dragging { outline: 3px solid #4da3ff; outline-offset: -3px; z-index: 20; }
 
   /* 每路工具条（默认隐藏，激活窗口才显示） */
   .tool-row { display: none; align-items: center; gap: 16px; padding: 8px 12px; background: #000; }
   .slot.active .tool-row { display: flex; }
+  /* 无操作 3 秒后自动隐藏该路全部控件 */
+  .slot.idle .tool-row, .slot.idle .center-ctrl, .slot.idle .progress-row { display: none !important; }
   .tool-row .spacer { flex: 1; }
   .icon-btn {
     background: none; border: none; color: #fff; font-size: 15px;
@@ -37,9 +41,22 @@
     display: flex; align-items: center; justify-content: center; overflow: hidden;
   }
   .screen video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .screen.cover video { object-fit: cover; }
   .screen.rot90 video { transform: rotate(90deg); }
   .screen.rot180 video { transform: rotate(180deg); }
   .screen.rot270 video { transform: rotate(270deg); }
+
+  /* 画面顶部标题栏（随控件一起显隐） */
+  .title-bar {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 5;
+    display: none; align-items: center; gap: 8px;
+    padding: 8px 12px; background: linear-gradient(rgba(0,0,0,.72), rgba(0,0,0,0));
+    font-size: 13px; color: #fff; pointer-events: none;
+  }
+  .slot.active .title-bar { display: flex; }
+  .slot.idle .title-bar { display: none !important; }
+  .title-bar .t-name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .title-bar .t-badge { flex: none; font-size: 11px; color: #4da3ff; border: 1px solid #4da3ff; border-radius: 6px; padding: 1px 6px; }
 
   /* 中央控制（默认隐藏，激活窗口才显示） */
   .center-ctrl {
@@ -170,7 +187,10 @@
     <button class="opt" id="pickFile">📁 选择本地文件（MP3 / MP4 / m3u8）</button>
     <input type="text" class="link-input" id="linkInput" placeholder="粘贴网络链接：mp3 / mp4 / m3u8">
     <div class="row">
+      <button class="opt" id="pasteLink">📋 粘贴并加载</button>
       <button class="opt" id="confirmLink">加载链接</button>
+    </div>
+    <div class="row">
       <button class="opt" id="cancelModal">取消</button>
     </div>
   </div>
@@ -208,6 +228,7 @@ let activeSlot = null;
 let lastSlot = null;
 let locked = false;
 const SPEEDS = [0.5, 1, 1.5, 2];
+const CTRL_HIDE_MS = 3000;
 
 function fmt(sec) {
   if (!isFinite(sec) || sec < 0) return "00:00";
@@ -224,6 +245,7 @@ const ICON = {
   mute: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4-2.7-2.7z"/></svg>',
   full: '<svg viewBox="0 0 24 24"><path d="M5 5h5V3H3v7h2V5zm14 0h-5V3h7v7h-2V5zM5 19h5v2H3v-7h2v5zm14 0h-5v2h7v-7h-2v5z"/></svg>',
   rotate: '<svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>',
+  fit: '<svg viewBox="0 0 24 24"><path d="M4 4h4v2H6v2H4V4zm12 0h4v4h-2V6h-2V4zM4 14h2v2h2v4H4v-4zm14 0h2v4h-4v-2h2v-2z"/></svg>',
   crop: '<svg viewBox="0 0 24 24"><path d="M7 2v2H4v3H2V2h5zm13 13h3v5h-5v-2h3v-3zM2 16h3v3h3v2H2v-5zm17-5V8h3v5h-3z"/></svg>',
   film: '<svg viewBox="0 0 24 24"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm2 2v2h2V5H6zm4 0v2h2V5h-2zm4 0v2h2V5h-2zm4 0v2h2V5h-2zM6 9v2h2V9H6zm10 0v2h2V9h-2zM6 13v2h2v-2H6zm10 0v2h2v-2h-2zM6 17v2h2v-2H6zm4 0v2h2v-2h-2zm4 0v2h2v-2h-2z"/></svg>',
   flag: '<svg viewBox="0 0 24 24"><path d="M5 3v18h2v-7h11l-3-4 3-4H7V3H5z"/></svg>'
@@ -267,6 +289,51 @@ function applyPreset(p) {
   });
 }
 
+/* ===== 控件自动隐藏 / 选中态 ===== */
+function showCtrl(slot) {
+  if (!slot) return;
+  slot.el.classList.remove("idle");
+  clearTimeout(slot.idleTimer);
+  slot.idleTimer = setTimeout(() => slot.el.classList.add("idle"), CTRL_HIDE_MS);
+}
+function activateSlot(slot) {
+  if (!slot) return;
+  slots.forEach(s => s.el.classList.remove("active"));
+  slot.el.classList.add("active");
+  lastSlot = slot;
+  showCtrl(slot);
+  refreshCloseBtn();
+}
+function refreshCloseBtn() {
+  const hasSource = slots.some(s => s.media);
+  $("#bClose").classList.toggle("off", !hasSource);
+}
+function toggleFit(slot) {
+  slot.fitCover = !slot.fitCover;
+  slot.screen.classList.toggle("cover", slot.fitCover);
+  slot.fitBtn.classList.toggle("on", slot.fitCover);
+  toast(slot.fitCover ? "铺满画面（可能裁切）" : "完整显示（留黑边）");
+}
+
+/* ===== 防熄屏：有视频在播则保持常亮，全暂停恢复系统熄屏 ===== */
+let wakeLock = null;
+async function refreshWakeLock() {
+  if (!("wakeLock" in navigator)) return;
+  const playing = slots.some(s => s.media && !s.media.paused && !s.media.ended);
+  if (playing) {
+    if (!wakeLock) {
+      try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) { wakeLock = null; }
+      if (wakeLock) wakeLock.onrelease = () => { wakeLock = null; };
+    }
+  } else if (wakeLock) {
+    try { await wakeLock.release(); } catch (e) {}
+    wakeLock = null;
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshWakeLock();
+});
+
 /* ===== 单路 ===== */
 function createSlot(index) {
   const el = document.createElement("div");
@@ -279,6 +346,7 @@ function createSlot(index) {
         <svg viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 4v6h10V7H7z"/></svg>
       </button>
       <button class="icon-btn act-rotate" title="旋转">${ICON.rotate}</button>
+      <button class="icon-btn act-fit" title="画面适配">${ICON.fit}</button>
       <button class="icon-btn act-full" title="全屏">${ICON.full}</button>
       <div class="spacer"></div>
       <button class="icon-btn act-add" title="添加">
@@ -286,6 +354,9 @@ function createSlot(index) {
       </button>
     </div>
     <div class="screen">
+      <div class="title-bar">
+        <span class="t-badge"></span><span class="t-name"></span>
+      </div>
       <div class="placeholder">
         <div class="plus">+</div>
       </div>
@@ -306,7 +377,11 @@ function createSlot(index) {
 
   const slot = {
     index, el, media: null, hls: null, speedIdx: 0, rotation: 0, isAudio: false,
+    fitCover: false, idleTimer: null, name: "", _detach: null, titleOverride: "",
+    srcUrl: "",
     screen: el.querySelector(".screen"),
+    titleEl: el.querySelector(".t-name"),
+    titleBadge: el.querySelector(".t-badge"),
     placeholder: el.querySelector(".placeholder"),
     audioCard: el.querySelector(".audio-card"),
     audioName: el.querySelector(".audio-card .name"),
@@ -317,53 +392,184 @@ function createSlot(index) {
     muteBtn: el.querySelector(".act-mute"),
     speedBtn: el.querySelector(".act-speed"),
     mainBtn: el.querySelector(".act-main"),
+    fitBtn: el.querySelector(".act-fit"),
   };
 
-  const pick = () => { lastSlot = slot; openModal(slot); };
+  const pick = () => { activateSlot(slot); openModal(slot); };
   el.querySelector(".act-add").onclick = pick;
   el.querySelector(".placeholder").onclick = pick;
-  el.querySelector(".act-toggle").onclick = () => { lastSlot = slot; togglePlay(slot); };
-  el.querySelector(".act-back30").onclick = () => seekBy(slot, -30);
-  el.querySelector(".act-fwd30").onclick = () => seekBy(slot, 30);
+  el.querySelector(".act-toggle").onclick = () => { activateSlot(slot); togglePlay(slot); };
+  el.querySelector(".act-back30").onclick = () => { activateSlot(slot); seekBy(slot, -30); };
+  el.querySelector(".act-fwd30").onclick = () => { activateSlot(slot); seekBy(slot, 30); };
   el.querySelector(".act-full").onclick = () => fullscreen(slot);
-  el.querySelector(".act-rotate").onclick = () => rotate(slot);
-  el.querySelector(".act-main").onclick = () => toggleMain(slot);
-  slot.muteBtn.onclick = () => toggleMute(slot);
-  slot.speedBtn.onclick = () => cycleSpeed(slot);
+  el.querySelector(".act-rotate").onclick = () => { activateSlot(slot); rotate(slot); };
+  el.querySelector(".act-main").onclick = () => { activateSlot(slot); toggleMain(slot); };
+  slot.muteBtn.onclick = () => { activateSlot(slot); toggleMute(slot); };
+  slot.speedBtn.onclick = () => { activateSlot(slot); cycleSpeed(slot); };
+  slot.fitBtn.onclick = () => { activateSlot(slot); toggleFit(slot); };
 
   slot.progress.oninput = () => {
     if (!slot.media || !isFinite(slot.media.duration)) return;
     slot.media.currentTime = slot.progress.value / 100 * slot.media.duration;
+    showCtrl(slot);
   };
   slot.screen.onclick = e => {
     if (e.target.closest(".icon-btn, .center-ctrl, .placeholder")) return;
-    if (!slot.media || locked) return;
-    const wasActive = slot.el.classList.contains("active");
-    slots.forEach(s => s.el.classList.remove("active"));
-    if (!wasActive) slot.el.classList.add("active");
+    activateSlot(slot);
   };
 
   document.getElementById('stage').appendChild(el);
+  bindDrag(slot);
   slots.push(slot);
 }
 
 function isAudioName(str) { return /\.(mp3|aac|m4a|wav|ogg|flac)(\?|$)/i.test(str || ""); }
 
+/* ===== 标题抓取：打分择优（移植自嗅探脚本），抓不到再走 URL 兜底 ===== */
+function cleanTitle(t) {
+  if (!t) return "";
+  return String(t).trim().replace(/\s+/g, " ").slice(0, 120);
+}
+function getSiteName() {
+  try {
+    const ogSite = document.querySelector('meta[property="og:site_name"]');
+    if (ogSite && ogSite.content) return ogSite.content.trim();
+    const dt = document.title || "";
+    const parts = dt.split(/\s*[-_|｜]\s*/);
+    if (parts.length > 1) return parts[parts.length - 1].trim();
+  } catch (e) {}
+  return "";
+}
+function isGenericPlayerText(t) {
+  if (!t) return true;
+  const s = t.trim().toLowerCase();
+  if (s.length < 2) return true;
+  const exact = ["dplayer", "dplayer播放器", "video.js", "videojs", "vjs", "plyr",
+    "jwplayer", "player", "video player", "media player",
+    "video", "视频", "播放器", "视频播放器", "媒体播放器",
+    "播放视频", "视频播放", "在线播放", "正在播放",
+    "hls player", "hls.js", "aliplayer", "ckplayer", "xgplayer", "artplayer"];
+  if (exact.includes(s)) return true;
+  if (/(player|播放器)/i.test(s) && s.length <= 20) return true;
+  if (/^[a-z0-9\-_]{1,20}$/i.test(s) && /player|video|media/i.test(s)) return true;
+  return false;
+}
+function isSiteLevel(text, siteName) {
+  if (!text || text.length < 2 || text.length > 100) return true;
+  if (/\n/.test(text)) return true;
+  if (siteName && text === siteName) return true;
+  if (siteName && text.endsWith(siteName) && text.length <= siteName.length + 3) return true;
+  if (/^(首页|主页|全部视频|视频|搜索|登录|注册|个人中心|我的|设置|最近观看|观看历史|收藏|更多|详情|热门推荐|相关推荐)$/.test(text)) return true;
+  if (/^[\d\s\-_.]+$/.test(text)) return true;
+  return false;
+}
+function computeBestTitle(video) {
+  const siteName = getSiteName();
+  const cands = [];
+  const add = (t, src, score) => {
+    t = cleanTitle(t);
+    if (!t || t.length < 2 || t.length > 100) return;
+    if (isGenericPlayerText(t) || isSiteLevel(t, siteName)) return;
+    cands.push({ text: t, source: src, score });
+  };
+  try { const h1t = document.querySelector("h1.title"); if (h1t) add(h1t.textContent, "h1.title", 58); } catch (e) {}
+  try {
+    if (typeof window.vod_name !== "undefined" && window.vod_name) {
+      const p = (typeof window.vod_part !== "undefined" && window.vod_part) ? String(window.vod_part) : "";
+      add(window.vod_name + (p ? "：" + p : ""), "vod_name", 56);
+    }
+  } catch (e) {}
+  try {
+    ['meta[property="og:title"]', 'meta[name="twitter:title"]'].forEach(sel => {
+      const m = document.querySelector(sel);
+      if (m && m.content) add(m.content, sel, 55);
+    });
+  } catch (e) {}
+  if (video) {
+    try {
+      ["aria-label", "title", "data-title"].forEach(a => {
+        const v = video.getAttribute(a);
+        if (v) add(v, "video[" + a + "]", 52);
+      });
+    } catch (e) {}
+  }
+  try {
+    let dt = (document.title || "").trim();
+    const parts = dt.split(/\s*[-_|｜]\s*/);
+    if (parts.length > 1) {
+      const last = parts[parts.length - 1];
+      if ((siteName && last === siteName) || last.length <= 6) dt = parts.slice(0, -1).join(" - ").trim();
+    }
+    add(dt, "document.title", 50);
+  } catch (e) {}
+  if (video) {
+    try {
+      let node = video;
+      for (let d = 0; d < 2 && node && node.parentElement; d++) {
+        const parent = node.parentElement;
+        let sib = node.previousElementSibling;
+        for (let i = 0; i < 2 && sib; i++) {
+          if (/^H[1-4]$/.test(sib.tagName)) add(sib.textContent, sib.tagName + "(sib)", 44 - d * 4);
+          sib = sib.previousElementSibling;
+        }
+        sib = node.nextElementSibling;
+        for (let i = 0; i < 2 && sib; i++) {
+          if (/^H[1-4]$/.test(sib.tagName)) add(sib.textContent, sib.tagName + "(sib)", 44 - d * 4);
+          sib = sib.nextElementSibling;
+        }
+        node = parent;
+      }
+    } catch (e) {}
+  }
+  try { const h1 = document.querySelector("h1"); if (h1) add(h1.textContent, "page-h1", 35); } catch (e) {}
+  try {
+    const path = decodeURIComponent(location.pathname || "");
+    const seg = path.split("/").filter(s => s.length > 1).pop() || "";
+    const noExt = seg.replace(/\.(html?|php|aspx?)$/i, "");
+    const m = noExt.match(/^\d+[-_](.+)$/);
+    const c = (m ? m[1] : noExt).replace(/[-_]+/g, " ").trim();
+    if (c) add(c, "slug", 25);
+  } catch (e) {}
+  if (!cands.length) return "";
+  const seen = new Map();
+  for (const c of cands) {
+    if (!seen.has(c.text) || seen.get(c.text).score < c.score) seen.set(c.text, c);
+  }
+  const sorted = Array.from(seen.values()).sort((a, b) => b.score - a.score);
+  return sorted[0].text;
+}
+function displayName(raw, url) {
+  if (raw && !/^https?:\/\//i.test(raw)) return raw;
+  const u = url || raw || "";
+  if (!u) return "";
+  try {
+    const p = new URL(u);
+    const seg = p.pathname.split("/").filter(Boolean).pop();
+    if (seg && seg.includes(".")) return decodeURIComponent(seg);
+    return p.hostname;
+  } catch (e) { return u; }
+}
+function setTitle(slot) {
+  const raw = slot.name || "";
+  let label = slot.titleOverride || "";
+  if (!label) label = computeBestTitle(slot.media);
+  if (!label) label = displayName(raw, slot.srcUrl);
+  slot.titleEl.textContent = label || "未命名";
+  slot.titleBadge.textContent = slot.isAudio ? "音频" : (/m3u8(\?|$)/i.test(raw) || /m3u8(\?|$)/i.test(slot.srcUrl) ? "直播" : "视频");
+}
+
 function bindEvents(slot, startAt = 0) {
   const m = slot.media;
-  m.addEventListener("loadedmetadata", () => {
-    if (startAt && isFinite(m.duration)) m.currentTime = startAt;
-    slot.tDur.textContent = fmt(m.duration);
-  });
-  m.addEventListener("timeupdate", () => {
-    if (!isFinite(m.duration)) return;
-    slot.tCur.textContent = fmt(m.currentTime);
-    slot.progress.value = m.currentTime / m.duration * 100;
-  });
-  m.addEventListener("play", () => setMainIcon(slot, false));
-  m.addEventListener("pause", () => setMainIcon(slot, true));
-  m.addEventListener("ended", () => setMainIcon(slot, true));
-  m.addEventListener("error", () => toast("第" + (slot.index + 1) + "路加载失败"));
+  const h = {
+    loadedmetadata: () => { if (startAt && isFinite(m.duration)) m.currentTime = startAt; slot.tDur.textContent = fmt(m.duration); },
+    timeupdate: () => { if (!isFinite(m.duration)) return; slot.tCur.textContent = fmt(m.currentTime); slot.progress.value = m.currentTime / m.duration * 100; },
+    play: () => { setMainIcon(slot, false); refreshWakeLock(); },
+    pause: () => { setMainIcon(slot, true); refreshWakeLock(); },
+    ended: () => { setMainIcon(slot, true); refreshWakeLock(); },
+    error: () => toast("第" + (slot.index + 1) + "路加载失败")
+  };
+  Object.entries(h).forEach(([k, fn]) => m.addEventListener(k, fn));
+  slot._detach = () => Object.entries(h).forEach(([k, fn]) => m.removeEventListener(k, fn));
 }
 
 function setMainIcon(slot, paused) {
@@ -419,6 +625,7 @@ function fullscreen(slot) {
 }
 
 function loadSource(slot, { file, url }, startAt = 0) {
+  if (slot._detach) { slot._detach(); slot._detach = null; }
   if (slot.hls) { slot.hls.destroy(); slot.hls = null; }
   // 清理旧媒体元素，避免残留叠加导致黑屏/不居中
   slot.screen.querySelectorAll("video,audio").forEach(el => el.remove());
@@ -431,7 +638,7 @@ function loadSource(slot, { file, url }, startAt = 0) {
   slot.tDur.textContent = "00:00";
 
   const name = file ? file.name : url;
-  slot.srcUrl = url || "";
+  slot.name = name;
   slot.isAudio = isAudioName(name);
   const media = document.createElement(slot.isAudio ? "audio" : "video");
   media.playsInline = true;
@@ -443,8 +650,10 @@ function loadSource(slot, { file, url }, startAt = 0) {
     if (/\.m3u8(\?|$)/i.test(file.name)) {
       toast("本地 .m3u8 列表受浏览器限制，请改用网络链接方式加载");
     }
+    slot.srcUrl = "";
     media.src = URL.createObjectURL(file);
   } else if (url) {
+    slot.srcUrl = url;
     const isHls = /m3u8(\?|$)/i.test(url);
     if (isHls && window.Hls && Hls.isSupported()) {
       slot.hls = new Hls({ maxBufferLength: 30 });
@@ -466,6 +675,7 @@ function loadSource(slot, { file, url }, startAt = 0) {
   } else {
     slot.audioCard.style.display = "none";
   }
+  setTitle(slot);
   slot.screen.insertBefore(media, slot.center);
   bindEvents(slot, startAt);
   setMainIcon(slot, true);
@@ -473,16 +683,118 @@ function loadSource(slot, { file, url }, startAt = 0) {
   // 控件保持隐藏，点击该窗口才显示；自动播放
   slots.forEach(s => s.el.classList.remove("active"));
   media.play().catch(() => toast("浏览器限制，请再点一次播放"));
+  refreshCloseBtn();
+  refreshWakeLock();
 }
 
 function closeSlot(slot) {
   if (!slot) return;
+  if (slot._detach) { slot._detach(); slot._detach = null; }
   if (slot.hls) { slot.hls.destroy(); slot.hls = null; }
   if (slot.media) { slot.media.pause(); slot.media.src = ""; slot.media = null; }
-  slot.srcUrl = "";
-  slot.el.classList.remove("active");
+  slot.srcUrl = ""; slot.name = ""; slot.titleOverride = "";
+  slot.fitCover = false;
+  slot.screen.classList.remove("cover");
+  slot.fitBtn && slot.fitBtn.classList.remove("on");
+  slot.el.classList.remove("active", "idle");
+  clearTimeout(slot.idleTimer);
   slot.audioCard.style.display = "none";
   slot.placeholder.style.display = "flex";
+  slot.titleEl.textContent = "";
+  slot.titleBadge.textContent = "";
+  refreshWakeLock();
+  refreshCloseBtn();
+}
+
+/* ===== 长按拖拽互换窗口 ===== */
+let dragSlot = null, dragMoved = false, pressTimer = null;
+let startX = 0, startY = 0;
+
+function slotFromPoint(x, y) {
+  const node = document.elementFromPoint(x, y);
+  if (!node) return null;
+  const el = node.closest(".slot");
+  return slots.find(s => s.el === el) || null;
+}
+
+function refreshSlotAfterSwap(slot) {
+  slot.screen.classList.remove("rot90", "rot180", "rot270", "cover");
+  if (slot.rotation === 90) slot.screen.classList.add("rot90");
+  else if (slot.rotation === 180) slot.screen.classList.add("rot180");
+  else if (slot.rotation === 270) slot.screen.classList.add("rot270");
+  slot.screen.classList.toggle("cover", slot.fitCover);
+  slot.fitBtn.classList.toggle("on", slot.fitCover);
+  slot.speedBtn.textContent = SPEEDS[slot.speedIdx] + "×";
+  slot.audioName.textContent = slot.name || "";
+  setTitle(slot);
+  if (slot.media) {
+    slot.placeholder.style.display = "none";
+    slot.audioCard.style.display = slot.isAudio ? "flex" : "none";
+    const m = slot.media;
+    slot.muteBtn.innerHTML = m.muted ? ICON.mute : ICON.volume;
+    slot.tDur.textContent = fmt(m.duration);
+    slot.tCur.textContent = fmt(m.currentTime);
+    slot.progress.value = isFinite(m.duration) ? m.currentTime / m.duration * 100 : 0;
+  } else {
+    slot.placeholder.style.display = "flex";
+    slot.audioCard.style.display = "none";
+  }
+}
+
+function swapSlots(a, b) {
+  const snap = s => ({
+    media: s.media, hls: s.hls, srcUrl: s.srcUrl, isAudio: s.isAudio,
+    fitCover: s.fitCover, rotation: s.rotation, speedIdx: s.speedIdx, name: s.name,
+    titleOverride: s.titleOverride
+  });
+  const sa = snap(a), sb = snap(b);
+  // 解绑旧事件，避免闭包写串到原窗口
+  if (a._detach) { a._detach(); a._detach = null; }
+  if (b._detach) { b._detach(); b._detach = null; }
+  // 从画面层移除媒体元素
+  if (sa.media) a.screen.removeChild(sa.media);
+  if (sb.media) b.screen.removeChild(sb.media);
+  const apply = (slot, src) => {
+    slot.media = src.media; slot.hls = src.hls; slot.srcUrl = src.srcUrl; slot.isAudio = src.isAudio;
+    slot.fitCover = src.fitCover; slot.rotation = src.rotation; slot.speedIdx = src.speedIdx;
+    slot.name = src.name; slot.titleOverride = src.titleOverride;
+    if (slot.media) slot.screen.insertBefore(slot.media, slot.center);
+    refreshSlotAfterSwap(slot);
+    if (slot.media) bindEvents(slot, 0);
+  };
+  apply(a, sb);
+  apply(b, sa);
+}
+
+function bindDrag(slot) {
+  const el = slot.el;
+  const onStart = (x, y) => {
+    startX = x; startY = y; dragMoved = false;
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
+      dragSlot = slot; el.classList.add("dragging"); showCtrl(slot);
+      if (navigator.vibrate) navigator.vibrate(10);
+    }, 500);
+  };
+  const onMove = (x, y) => {
+    if (!dragSlot) { clearTimeout(pressTimer); return; }
+    if (Math.abs(x - startX) > 8 || Math.abs(y - startY) > 8) dragMoved = true;
+  };
+  const onEnd = (x, y) => {
+    clearTimeout(pressTimer);
+    if (dragSlot && dragMoved) {
+      const target = slotFromPoint(x, y);
+      if (target && target !== dragSlot) { swapSlots(dragSlot, target); toast("已互换窗口"); }
+    }
+    el.classList.remove("dragging"); dragSlot = null; dragMoved = false;
+  };
+  const skip = e => e.target.closest(".icon-btn, .center-ctrl, .placeholder, .progress-row, .audio-card");
+  el.addEventListener("touchstart", e => { if (!skip(e)) onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+  el.addEventListener("touchmove", e => onMove(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  el.addEventListener("touchend", e => onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY));
+  el.addEventListener("mousedown", e => { if (!skip(e)) onStart(e.clientX, e.clientY); });
+  el.addEventListener("mousemove", e => onMove(e.clientX, e.clientY));
+  el.addEventListener("mouseup", e => onEnd(e.clientX, e.clientY));
 }
 
 /* ===== 弹窗 ===== */
@@ -499,6 +811,21 @@ $("#confirmLink").onclick = () => {
   const u = $("#linkInput").value.trim();
   if (!u) { toast("请先粘贴链接"); return; }
   if (activeSlot) loadSource(activeSlot, { url: u });
+  closeModal();
+};
+$("#pasteLink").onclick = async () => {
+  let text = "";
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) text = await navigator.clipboard.readText();
+  } catch (e) { text = ""; }
+  text = (text || "").trim();
+  if (!text) {
+    toast("读不到剪贴板，请手动粘贴");
+    $("#linkInput").focus();
+    return;
+  }
+  $("#linkInput").value = text;
+  if (activeSlot) loadSource(activeSlot, { url: text });
   closeModal();
 };
 $("#cancelModal").onclick = closeModal;
@@ -538,7 +865,12 @@ $("#bAdd").onclick = () => {
   const empty = slots.find(s => !s.media);
   openModal(empty || lastSlot || slots[0]);
 };
-$("#bClose").onclick = () => closeSlot(lastSlot || slots[0]);
+$("#bClose").onclick = () => {
+  const target = slots.find(s => s.el.classList.contains("active")) || lastSlot;
+  if (!slots.some(s => s.media)) { toast("当前没有可关闭的通道"); return; }
+  if (!target || !target.media) { toast("请先点选要关闭的窗口"); return; }
+  closeSlot(target);
+};
 $("#bLayout").onclick = openLayout;
 
 $("#bPlay").onclick = () => {
@@ -550,8 +882,9 @@ $("#bPlay").onclick = () => {
   });
   if (!any) toast("还没有加载任何视频");
   else if (fail === slots.filter(s => s.media).length) toast("播放被浏览器拦截，请再点一次");
+  refreshWakeLock();
 };
-$("#bPause").onclick = () => slots.forEach(s => s.media && s.media.pause());
+$("#bPause").onclick = () => { slots.forEach(s => s.media && s.media.pause()); refreshWakeLock(); };
 
 let globalMuted = true;
 function refreshMuteIcon() { $("#bMute").innerHTML = globalMuted ? ICON.mute : ICON.volume; }
@@ -561,7 +894,7 @@ $("#bMute").onclick = () => {
   refreshMuteIcon();
 };
 
-/* ===== 保存 / 恢复会话（仅持久化网络链接、进度与布局；本地文件刷新后需重选） ===== */
+/* ===== 保存 / 恢复会话：只持久化布局、网络链接与进度；本地文件刷新后需重选 ===== */
 const SAVE_KEY = "splitPlayerSave";
 function saveSession() {
   const items = slots.map(s => ({
@@ -633,11 +966,52 @@ $("#segNum").querySelectorAll("button").forEach(b => {
 });
 $("#lpClose").onclick = closeLayout;
 $("#layoutMask").onclick = e => { if (e.target === $("#layoutMask")) closeLayout(); };
+/* ===== 外部推送入口：同源 BroadcastChannel + URL 参数 ===== */
+const PUSH_CHANNEL = "splitPlayerPush";
+
+function firstEmptySlot() {
+  return slots.find(s => !s.media && s.el.style.display !== "none") || null;
+}
+function pushStream(url, title) {
+  if (!url) return;
+  let target = firstEmptySlot();
+  if (!target) {
+    // 没有空槽时，覆盖当前可见的最后一路
+    const vis = slots.filter(s => s.el.style.display !== "none");
+    target = vis[vis.length - 1];
+  }
+  if (!target) return;
+  loadSource(target, { url });
+  if (title) { target.titleOverride = title; target.name = title; setTitle(target); }
+  toast("已接收推送 → 第" + (target.index + 1) + "路");
+}
+
+let pushChannel = null;
+try {
+  if ("BroadcastChannel" in window) {
+    pushChannel = new BroadcastChannel(PUSH_CHANNEL);
+    pushChannel.onmessage = e => {
+      const d = e.data || {};
+      if (d.type === "play" && typeof d.url === "string") pushStream(d.url, d.title || "");
+    };
+  }
+} catch (e) { pushChannel = null; }
+
+/* URL 参数 ?url=...&title=... （跨源场景由嗅探脚本 window.open 传入） */
+function handleUrlParams() {
+  const p = new URLSearchParams(location.search);
+  const u = p.get("url");
+  if (!u) return;
+  pushStream(u, p.get("title") || "");
+  try { history.replaceState({}, "", location.pathname); } catch (e) {}
+}
+
 /* ===== 初始化默认布局 ===== */
 applyPreset(PRESETS[0]);
 refreshMuteIcon();
+refreshCloseBtn();
 restoreSession();
+handleUrlParams();
 </script>
 </body>
 </html>
-<!-- （注：内容由AI生成） -->
