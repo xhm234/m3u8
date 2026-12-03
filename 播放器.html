@@ -257,12 +257,13 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
 .list-area {
   display: flex; 
-  gap: 4px; 
-  padding: 6px 4px; 
+  gap: 6px; 
+  padding: 6px 8px; 
   background: #111; 
   overflow-x: auto; overflow-y: hidden;
   scrollbar-width: none; flex: none;
   border-top: 1px solid #222;
+  align-items: center; /* 垂直居中 */
 }
 .list-area::-webkit-scrollbar { display: none; }
 
@@ -273,27 +274,48 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
 /* 左右布局 */
 #stage.main-list-mode.layout-horizontal { flex-direction: row; }
-#stage.main-list-mode.layout-horizontal .list-area { flex-direction: column; overflow-y: auto; overflow-x: hidden; width: auto; height: 100%; padding: 4px; }
+#stage.main-list-mode.layout-horizontal .list-area { flex-direction: column; overflow-y: auto; overflow-x: hidden; width: auto; height: 100%; padding: 6px; }
 #stage.main-list-mode.layout-horizontal .list-area.pos-left { order: -1; border-right: 1px solid #222; border-top: none; }
 #stage.main-list-mode.layout-horizontal .list-area.pos-right { order: 1; border-left: 1px solid #222; border-top: none; }
 
-/* 小窗尺寸 */
-.list-area .slot { flex: none; border-radius: 6px; border: 1px solid #333; }
-.list-area.size-compact .slot { width: 90px; height: 56px; }
-.list-area.size-standard .slot { width: 120px; height: 75px; }
-.list-area.size-large .slot { width: 150px; height: 95px; }
-.list-area.layout-horizontal.size-compact .slot { width: 100px; height: 65px; }
-.list-area.layout-horizontal.size-standard .slot { width: 130px; height: 85px; }
-.list-area.layout-horizontal.size-large .slot { width: 160px; height: 105px; }
+/* 🔥 核心：小窗尺寸自适应逻辑 */
+.list-area .slot { 
+  flex: none; 
+  border-radius: 8px; 
+  border: 1px solid #333;
+  position: relative;
+  overflow: hidden;
+}
 
-/* 🔥 核心修复：强制小窗视频铺满，彻底消除竖屏黑边 🔥 */
+/* 紧凑模式 (竖屏框会变高) */
+.list-area.size-compact .slot { width: 90px; height: 56px; }
+.list-area.size-compact .slot.is-portrait { width: 64px; height: 80px; }
+
+/* 标准模式 */
+.list-area.size-standard .slot { width: 120px; height: 75px; }
+.list-area.size-standard .slot.is-portrait { width: 80px; height: 106px; }
+
+/* 大画面模式 */
+.list-area.size-large .slot { width: 150px; height: 95px; }
+.list-area.size-large .slot.is-portrait { width: 100px; height: 133px; }
+
+/* 左右布局下的尺寸 */
+.list-area.layout-horizontal.size-compact .slot { width: 100px; height: 65px; }
+.list-area.layout-horizontal.size-compact .slot.is-portrait { width: 70px; height: 93px; }
+.list-area.layout-horizontal.size-standard .slot { width: 130px; height: 85px; }
+.list-area.layout-horizontal.size-standard .slot.is-portrait { width: 90px; height: 120px; }
+.list-area.layout-horizontal.size-large .slot { width: 160px; height: 105px; }
+.list-area.layout-horizontal.size-large .slot.is-portrait { width: 110px; height: 146px; }
+
+/* 🔥 小窗视频使用 contain，背景纯黑，完美完整展示画面 🔥 */
 .list-area .slot .screen video { 
-  object-fit: cover !important; 
+  object-fit: contain !important; 
+  background: #000;
 }
 
 /* 小窗内部隐藏多余控件 */
 .list-area .slot .tool-row, .list-area .slot .title-bar, .list-area .slot .center-ctrl { display: none !important; }
-.list-area .slot .progress-row { display: block !important; padding: 0; background: transparent; position: absolute; bottom: 0; left: 0; right: 0; z-index: 10; }
+.list-area .slot .progress-row { display: block !important; padding: 0 4px; background: transparent; position: absolute; bottom: 0; left: 0; right: 0; z-index: 10; }
 .list-area .slot .time-line { display: none; }
 .list-area .slot .progress { height: 12px; }
 .list-area .slot .progress::-webkit-slider-thumb { width: 8px; height: 8px; margin-top: -3px; }
@@ -505,8 +527,8 @@ const CONFIG = {
   LONG_PRESS_MS: 500,
   VOL_LONG_MS: 500,
   MORE_AUTO_CLOSE_MS: 5000,
-  SAVE_KEY: 'splitPlayerSave_v8',
-  SAVE_VERSION: 8,
+  SAVE_KEY: 'splitPlayerSave_v9',
+  SAVE_VERSION: 9,
   CUSTOM_KEY: 'splitPlayerCustom_v2',
   THEME_KEY: 'splitPlayerTheme_v3',
   MAINLIST_KEY: 'splitPlayerMainList_v1',
@@ -1236,6 +1258,16 @@ class Slot {
         this._syncRate();
         this.tDur.textContent = fmt(m.duration);
         this.progress.max = isFinite(m.duration) ? m.duration : 0;
+        
+        // 🔥 自动检测横竖屏，打上 is-portrait 标签
+        if (m.videoWidth > 0 && m.videoHeight > 0) {
+          if (m.videoHeight > m.videoWidth) {
+            this.el.classList.add('is-portrait');
+          } else {
+            this.el.classList.remove('is-portrait');
+          }
+        }
+        
         if (state.mainList.active) layoutMainList();
       },
       timeupdate: () => {
@@ -1281,6 +1313,7 @@ class Slot {
     } else {
       this.placeholder.style.display = 'flex';
       this.audioCard.style.display = 'none';
+      this.el.classList.remove('is-portrait');
     }
     this.screen.classList.remove('rot90', 'rot180', 'rot270');
     if (this.rotation === 90) this.screen.classList.add('rot90');
@@ -1411,7 +1444,7 @@ class Slot {
     clearTimeout(this._clickTimer);
     clearTimeout(this._idleTimer);
     this._clickTimer = null;
-    this.el.classList.remove('active', 'idle', 'fs', 'dragging', 'drag-over');
+    this.el.classList.remove('active', 'idle', 'fs', 'dragging', 'drag-over', 'is-portrait');
     this.refreshView();
     if (state.mainList.active) layoutMainList();
   }
@@ -1701,7 +1734,11 @@ function layoutMainList() {
         s.el.style.display = 'flex';
         s.el.style.gridRow = '';
         s.el.style.gridColumn = '';
-        s.el.className = `slot size-${ms.size}` + (s === state.activeSlot ? ' active' : '');
+        // 注意：为了保持已检测到的比例类，不重置 el.className，只调整尺寸类
+        let cls = `slot size-${ms.size}`;
+        if (s.el.classList.contains('is-portrait')) cls += ' is-portrait';
+        if (s === state.activeSlot) cls += ' active';
+        s.el.className = cls;
       } else {
         s.el.style.display = 'none';
       }
@@ -1752,7 +1789,6 @@ $('#msAudioFollow').onclick = () => {
 };
 $('#msAddVideo').onclick = () => {
   $('#msMask').classList.remove('show');
-  // 彻底修复：如果没有空闲槽位，自动动态扩充
   let empty = state.slots.find(s => !s.media);
   if (!empty) {
     empty = new Slot(state.slots.length);
@@ -1988,7 +2024,7 @@ function pickCloseTarget() {
 }
 
 $('#bAdd').onclick = () => {
-  // 彻底修复：如果没有空闲槽位，自动动态扩充
+  // 找到一个空闲槽位，或者全局找一个
   let empty = state.slots.find(s => !s.media && s.el.style.display !== 'none') || state.slots.find(s => !s.media);
   if (!empty) {
     empty = new Slot(state.slots.length);
@@ -2127,7 +2163,6 @@ function pushStream(url, title) {
     target = new Slot(state.slots.length);
     state.slots.push(target);
   }
-  if (!target) { toast('没有可用的窗口'); return; }
   target.load({ url, title });
   toast('已接收推送 → 第' + (target.index + 1) + '路');
 }
