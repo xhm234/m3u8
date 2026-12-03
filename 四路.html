@@ -22,7 +22,7 @@
 html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden;touch-action:manipulation;}
 
 .stage{display:grid;height:100%;padding:var(--gap) var(--gap) 84px;gap:var(--gap)}
-.slot{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);min-height:0;min-width:0;overflow:hidden}
+.slot{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);min-height:0;min-width:0;overflow:hidden;position:relative;}
 .slot.fs{position:fixed;inset:0;z-index:70;width:100%;height:100%;border:none;background:#000}
 .slot.dragging{outline:3px solid var(--accent);outline-offset:-3px;z-index:20}
 .slot.drag-over{outline:3px dashed var(--accent);outline-offset:-3px;z-index:19}
@@ -37,7 +37,6 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
 .icon-btn svg{width:18px;height:18px;fill:currentColor;}
 .icon-btn.on{color:var(--accent)}
 .icon-btn.off{color:#666}
-.vol-wrap{display:flex;align-items:center;flex:1;min-width:60px;max-width:120px;margin:0 4px;}
 
 .screen{position:relative;flex:1;min-height:0;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:manipulation;}
 .screen video{width:100%;height:100%;object-fit:contain;background:#000;-webkit-user-select:none;user-select:none;}
@@ -58,6 +57,22 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
 .center-ctrl button{pointer-events:auto;background:rgba(0,0,0,.35);border:none;color:var(--text);width:44px;height:44px;border-radius:50%;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .center-ctrl .main-play{width:56px;height:56px;background:rgba(0,0,0,.45)}
 
+/* 长按音量图标弹出的垂直音量条 */
+.vol-popup{
+  position:absolute;left:30px;top:34px;z-index:40;display:none;
+  background:var(--panel);border-radius:14px;padding:10px 8px;
+  box-shadow:0 6px 24px rgba(0,0,0,.6);border:1px solid var(--border);
+}
+.vol-popup.show{display:block;}
+.vp-wrap{position:relative;width:24px;height:120px;}
+.vp-wrap input{
+  position:absolute;left:50%;top:50%;
+  width:120px;height:24px;margin-left:-60px;margin-top:-12px;
+  transform:rotate(-90deg);transform-origin:center;
+}
+.vp-wrap input::-webkit-slider-thumb{width:14px;height:14px;margin-top:-5px;}
+.vp-wrap input::-moz-range-thumb{width:14px;height:14px;}
+
 .placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#ccc;width:100%;height:100%;cursor:pointer;padding:0 12px;}
 .placeholder .plus{width:44px;height:44px;border-radius:50%;background:var(--text);color:#000;font-size:24px;display:flex;align-items:center;justify-content:center;}
 .placeholder span{font-size:14px;text-align:center;line-height:1.5}
@@ -74,9 +89,6 @@ input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;ba
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;margin-top:-7px;border:none}
 input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:#333}
 input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:none}
-input[type=range].vol{height:20px}
-input[type=range].vol::-webkit-slider-thumb{width:12px;height:12px;margin-top:-4px}
-input[type=range].vol::-moz-range-thumb{width:12px;height:12px}
 
 /* 底部工具栏：默认显示5个，可左右滑动 */
 .bottom-bar{
@@ -117,46 +129,43 @@ input[type=range].vol::-moz-range-thumb{width:12px;height:12px}
 .lp-count{position:absolute;right:6px;bottom:4px;font-size:10px;color:#ccc}
 .lp-close{display:block;margin:22px auto 0;background:none;border:none;color:var(--text);font-size:30px;cursor:pointer}
 
-/* 更多菜单 */
+/* 更多：图标按钮弹出面板 */
 .more-mask{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:110;display:none;align-items:flex-end;justify-content:center;}
 .more-mask.show{display:flex;}
 .more-panel{
-  width:calc(100% - 16px);max-width:520px;background:var(--panel);
-  border-radius:18px;padding:14px;margin-bottom:10px;
-  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+  width:calc(100% - 20px);max-width:440px;background:var(--panel);
+  border-radius:20px;padding:14px;margin-bottom:14px;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:10px;
+  box-shadow:0 8px 30px rgba(0,0,0,.6);border:1px solid var(--border);
 }
 .more-item{
-  padding:14px 8px;border:none;border-radius:12px;
-  background:var(--panel-2);color:var(--text);font-size:14px;
-  cursor:pointer;text-align:center;line-height:1.3;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  padding:10px 2px;min-height:64px;
+  background:var(--panel-2);border:none;border-radius:14px;
+  color:var(--text);cursor:pointer;font-size:10px;line-height:1.2;
 }
+.more-item svg{width:22px;height:22px;fill:currentColor;flex:none;}
+.more-item .mi-txt{font-size:15px;font-weight:600;line-height:22px;height:22px;}
+.more-item .mi-label{font-size:10px;color:var(--text-dim);white-space:nowrap;}
+.more-item.on{color:var(--accent);}
+.more-item.on .mi-label{color:var(--accent);}
 .more-item:active{background:var(--panel-3);}
 
-/* 主题面板 */
+/* 主题面板：色相+亮度滑动条拾取 */
 .theme-mask{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:none;align-items:flex-end;justify-content:center;}
 .theme-mask.show{display:flex;}
-.theme-panel{width:100%;max-width:520px;background:var(--panel);border-radius:20px 20px 0 0;padding:20px 16px 28px;}
-.theme-panel h3{font-size:15px;margin-bottom:12px;color:var(--text-mid);font-weight:500;}
-.theme-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;}
-.theme-swatch{
-  width:42px;height:42px;border-radius:50%;
-  border:3px solid transparent;cursor:pointer;
-  outline:none;position:relative;
-  transition:border-color .15s ease;
+.theme-panel{width:100%;max-width:520px;background:var(--panel);border-radius:20px 20px 0 0;padding:20px 18px 28px;border:1px solid var(--border);}
+.theme-panel h3{font-size:14px;margin:0 0 10px;color:var(--text-mid);font-weight:500;}
+.theme-panel .sub{font-size:12px;color:var(--text-dim);margin:-4px 0 10px;}
+.slider-block{position:relative;height:28px;border-radius:14px;margin-bottom:10px;border:1px solid var(--border);}
+.slider-block input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:2;}
+.slider-thumb{
+  position:absolute;top:50%;width:24px;height:24px;border-radius:50%;
+  border:3px solid #fff;background:rgba(255,255,255,.15);
+  transform:translate(-50%,-50%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.4);pointer-events:none;z-index:3;
 }
-.theme-swatch.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);}
-.theme-swatch:active{opacity:.8;}
-.theme-swatch[data-bg="black"]{background:#000;}
-.theme-swatch[data-bg="darkGray"]{background:#222;}
-.theme-swatch[data-bg="darkBlue"]{background:#0f1b2d;}
-.theme-swatch[data-bg="darkPurple"]{background:#1a0f2d;}
-.theme-swatch[data-bg="darkGreen"]{background:#0f1f16;}
-.theme-swatch[data-accent="blue"]{background:#4da3ff;}
-.theme-swatch[data-accent="green"]{background:#4dff9b;}
-.theme-swatch[data-accent="orange"]{background:#ffa64d;}
-.theme-swatch[data-accent="pink"]{background:#ff4d9b;}
-.theme-swatch[data-accent="purple"]{background:#a54dff;}
-.theme-close-row{display:flex;justify-content:center;}
+.theme-close-row{margin-top:18px;}
 .theme-close-row button{width:100%;padding:14px;background:var(--panel-2);border:none;border-radius:var(--radius);color:var(--text);font-size:15px;cursor:pointer;}
 </style>
 </head>
@@ -164,7 +173,6 @@ input[type=range].vol::-moz-range-thumb{width:12px;height:12px}
 
 <div class="stage" id="stage"></div>
 
-<!-- 底部工具栏：默认展示前 5 个，可左右滑动 -->
 <div class="bottom-bar" id="bottomBar">
   <button class="icon-btn" id="bPlay" title="全部播放">
     <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
@@ -213,7 +221,7 @@ input[type=range].vol::-moz-range-thumb{width:12px;height:12px}
   </div>
 </div>
 
-<!-- 布局选择面板 -->
+<!-- 布局面板 -->
 <div class="layout-mask" id="layoutMask">
   <div class="layout-panel">
     <div class="lp-filter">
@@ -228,32 +236,38 @@ input[type=range].vol::-moz-range-thumb{width:12px;height:12px}
   </div>
 </div>
 
-<!-- 更多菜单 -->
+<!-- 更多：图标按钮面板 -->
 <div class="more-mask" id="moreMask">
   <div class="more-panel" id="morePanel"></div>
 </div>
 
-<!-- 主题面板 -->
+<!-- 主题拾取面板 -->
 <div class="theme-mask" id="themeMask">
   <div class="theme-panel">
     <h3>背景颜色</h3>
-    <div class="theme-row" id="themeBgRow">
-      <button class="theme-swatch" data-bg="black" title="纯黑"></button>
-      <button class="theme-swatch" data-bg="darkGray" title="深灰"></button>
-      <button class="theme-swatch" data-bg="darkBlue" title="深蓝"></button>
-      <button class="theme-swatch" data-bg="darkPurple" title="暗紫"></button>
-      <button class="theme-swatch" data-bg="darkGreen" title="暗绿"></button>
+    <div class="sub">拖动色相与明度，选中即生效</div>
+    <div class="slider-block" id="bgHueTrack" style="background:linear-gradient(to right,hsl(0,100%,50%),hsl(60,100%,50%),hsl(120,100%,50%),hsl(180,100%,50%),hsl(240,100%,50%),hsl(300,100%,50%),hsl(360,100%,50%));">
+      <input type="range" id="bgHue" min="0" max="360" step="1" value="0">
+      <div class="slider-thumb" id="bgHueThumb"></div>
     </div>
-    <h3>主题颜色</h3>
-    <div class="theme-row" id="themeAccentRow">
-      <button class="theme-swatch" data-accent="blue" title="蓝色"></button>
-      <button class="theme-swatch" data-accent="green" title="绿色"></button>
-      <button class="theme-swatch" data-accent="orange" title="橙色"></button>
-      <button class="theme-swatch" data-accent="pink" title="粉色"></button>
-      <button class="theme-swatch" data-accent="purple" title="紫色"></button>
+    <div class="slider-block" id="bgLigTrack">
+      <input type="range" id="bgLig" min="0" max="20" step="1" value="0">
+      <div class="slider-thumb" id="bgLigThumb"></div>
     </div>
+
+    <h3 style="margin-top:18px;">主题颜色</h3>
+    <div class="sub">按钮、进度条等强调色</div>
+    <div class="slider-block" id="acHueTrack" style="background:linear-gradient(to right,hsl(0,100%,50%),hsl(60,100%,50%),hsl(120,100%,50%),hsl(180,100%,50%),hsl(240,100%,50%),hsl(300,100%,50%),hsl(360,100%,50%));">
+      <input type="range" id="acHue" min="0" max="360" step="1" value="210">
+      <div class="slider-thumb" id="acHueThumb"></div>
+    </div>
+    <div class="slider-block" id="acLigTrack">
+      <input type="range" id="acLig" min="40" max="75" step="1" value="62">
+      <div class="slider-thumb" id="acLigThumb"></div>
+    </div>
+
     <div class="theme-close-row">
-      <button id="themeClose">关闭</button>
+      <button id="themeClose">完成</button>
     </div>
   </div>
 </div>
@@ -270,23 +284,22 @@ const $ = s => document.querySelector(s);
 const CONFIG = {
   SPEEDS: [0.5, 1, 1.5, 2],
   CTRL_HIDE_MS: 8000,
+  CLICK_DELAY_MS: 200,
+  LONG_PRESS_MS: 500,
+  VOL_LONG_MS: 500,
   SAVE_KEY: 'splitPlayerSave_v2',
   SAVE_VERSION: 2,
-  THEME_KEY: 'splitPlayerTheme',
+  THEME_KEY: 'splitPlayerTheme_v3',
   PUSH_CHANNEL: 'splitPlayerPush',
   HLS_RE: /m3u8(\?|#|$)/i,
   AUDIO_RE: /\.(mp3|aac|m4a|wav|ogg|flac)(\?|#|$)/i,
   DRAG_THRESHOLD: 8,
-  LONG_PRESS_MS: 500,
-  CLICK_DELAY_MS: 260,
 };
 
 const ICON = {
   volume: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>',
   mute: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4-2.7-2.7z"/></svg>',
   more: '<svg viewBox="0 0 24 24"><path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>',
-  play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
-  pause: '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
   full: '<svg viewBox="0 0 24 24"><path d="M5 5h5V3H3v7h2V5zm14 0h-5V3h7v7h-2V5zM5 19h5v2H3v-7h2v5zm14 0h-5v2h7v-7h-2v5z"/></svg>',
   rotate: '<svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>',
   fit: '<svg viewBox="0 0 24 24"><path d="M4 4h4v2H6v2H4V4zm12 0h4v4h-2V6h-2V4zM4 14h2v2h2v4H4v-4zm14 0h2v4h-4v-2h2v-2z"/></svg>',
@@ -309,7 +322,7 @@ const state = {
   modalTarget: null,
   moreTarget: null,
   drag: null,
-  theme: { bg: 'black', accent: 'blue' },
+  theme: { bgH: 0, bgL: 0, acH: 210, acL: 62 },
 };
 
 function fmt(sec) {
@@ -356,74 +369,91 @@ function resolveTitle(titleOverride, name, srcUrl) {
   } catch (e) { return u; }
 }
 
-/* ============ 主题 ============ */
-const BACKGROUNDS = {
-  black:     { bg: '#000000', panel: '#1c1c1e', panel2: '#2c2c2e' },
-  darkGray:  { bg: '#111111', panel: '#242424', panel2: '#343434' },
-  darkBlue:  { bg: '#0f1b2d', panel: '#152233', panel2: '#1e3045' },
-  darkPurple:{ bg: '#1a0f2d', panel: '#221533', panel2: '#33214a' },
-  darkGreen: { bg: '#0f1f16', panel: '#152219', panel2: '#1e3327' },
-};
-const ACCENTS = {
-  blue: '#4da3ff',
-  green: '#4dff9b',
-  orange: '#ffa64d',
-  pink: '#ff4d9b',
-  purple: '#a54dff',
-};
+/* ============ 主题（色相 + 明度 滑块拾取） ============ */
+function bgCss(h, l) {
+  return `hsl(${h}, 12%, ${l}%)`;
+}
+function accentCss(h, l) {
+  return `hsl(${h}, 100%, ${l}%)`;
+}
 
-function applyTheme(bgKey, accentKey) {
-  const bgDef = BACKGROUNDS[bgKey] || BACKGROUNDS.black;
-  const accent = ACCENTS[accentKey] || ACCENTS.blue;
+function positionThumb(thumbEl, val, min, max) {
+  const pct = ((val - min) / (max - min)) * 100;
+  thumbEl.style.left = pct + '%';
+}
+
+function applyThemeUI() {
+  const t = state.theme;
   const root = document.documentElement.style;
-  root.setProperty('--bg', bgDef.bg);
-  root.setProperty('--panel', bgDef.panel);
-  root.setProperty('--panel-2', bgDef.panel2);
-  root.setProperty('--accent', accent);
-  state.theme = { bg: bgKey, accent: accentKey };
-  document.querySelectorAll('#themeBgRow .theme-swatch').forEach(b => {
-    b.classList.toggle('on', b.dataset.bg === bgKey);
-  });
-  document.querySelectorAll('#themeAccentRow .theme-swatch').forEach(b => {
-    b.classList.toggle('on', b.dataset.accent === accentKey);
-  });
+  root.setProperty('--bg', bgCss(t.bgH, t.bgL));
+  root.setProperty('--panel', bgCss(t.bgH, Math.min(26, t.bgL + 6)));
+  root.setProperty('--panel-2', bgCss(t.bgH, Math.min(30, t.bgL + 12)));
+  root.setProperty('--panel-3', bgCss(t.bgH, Math.min(34, t.bgL + 16)));
+  root.setProperty('--accent', accentCss(t.acH, t.acL));
+
+  // 背景滑块
+  const bgHue = $('#bgHue'), bgLig = $('#bgLig');
+  bgHue.value = t.bgH;
+  bgLig.value = t.bgL;
+  positionThumb($('#bgHueThumb'), t.bgH, 0, 360);
+  positionThumb($('#bgLigThumb'), t.bgL, 0, 20);
+  $('#bgLigTrack').style.background =
+    `linear-gradient(to right, ${bgCss(t.bgH, 0)}, ${bgCss(t.bgH, 20)})`;
+  $('#bgHueThumb').style.background = bgCss(t.bgH, Math.max(20, t.bgL));
+
+  // 主题色滑块
+  const acHue = $('#acHue'), acLig = $('#acLig');
+  acHue.value = t.acH;
+  acLig.value = t.acL;
+  positionThumb($('#acHueThumb'), t.acH, 0, 360);
+  positionThumb($('#acLigThumb'), t.acL, 40, 75);
+  $('#acLigTrack').style.background =
+    `linear-gradient(to right, ${accentCss(t.acH, 40)}, ${accentCss(t.acH, 75)})`;
+  $('#acHueThumb').style.background = accentCss(t.acH, t.acL);
+}
+
+function saveTheme() {
   try { localStorage.setItem(CONFIG.THEME_KEY, JSON.stringify(state.theme)); } catch (e) {}
 }
 
 function loadTheme() {
+  let t = null;
   try {
     const raw = localStorage.getItem(CONFIG.THEME_KEY);
-    if (raw) {
-      const t = JSON.parse(raw);
-      if (t && BACKGROUNDS[t.bg] && ACCENTS[t.accent]) {
-        applyTheme(t.bg, t.accent);
-        return;
-      }
-    }
-  } catch (e) {}
-  applyTheme('black', 'blue');
+    if (raw) t = JSON.parse(raw);
+  } catch (e) { t = null; }
+  if (t &&
+      typeof t.bgH === 'number' && typeof t.bgL === 'number' &&
+      typeof t.acH === 'number' && typeof t.acL === 'number') {
+    state.theme = { bgH: t.bgH, bgL: t.bgL, acH: t.acH, acL: t.acL };
+  }
+  applyThemeUI();
 }
 
-function openTheme() {
-  $('#themeMask').classList.add('show');
+function bindThemeControls() {
+  $('#bgHue').addEventListener('input', e => {
+    state.theme.bgH = Number(e.target.value);
+    applyThemeUI(); saveTheme();
+  });
+  $('#bgLig').addEventListener('input', e => {
+    state.theme.bgL = Number(e.target.value);
+    applyThemeUI(); saveTheme();
+  });
+  $('#acHue').addEventListener('input', e => {
+    state.theme.acH = Number(e.target.value);
+    applyThemeUI(); saveTheme();
+  });
+  $('#acLig').addEventListener('input', e => {
+    state.theme.acL = Number(e.target.value);
+    applyThemeUI(); saveTheme();
+  });
+  $('#themeClose').onclick = () => $('#themeMask').classList.remove('show');
+  $('#themeMask').onclick = e => { if (e.target === $('#themeMask')) $('#themeMask').classList.remove('show'); };
+  $('#bTheme').onclick = () => {
+    applyThemeUI();
+    $('#themeMask').classList.add('show');
+  };
 }
-function closeTheme() {
-  $('#themeMask').classList.remove('show');
-}
-
-$('#themeBgRow').addEventListener('click', e => {
-  const btn = e.target.closest('.theme-swatch');
-  if (!btn) return;
-  applyTheme(btn.dataset.bg, state.theme.accent);
-});
-$('#themeAccentRow').addEventListener('click', e => {
-  const btn = e.target.closest('.theme-swatch');
-  if (!btn) return;
-  applyTheme(state.theme.bg, btn.dataset.accent);
-});
-$('#themeClose').onclick = closeTheme;
-$('#themeMask').onclick = e => { if (e.target === $('#themeMask')) closeTheme(); };
-$('#bTheme').onclick = openTheme;
 
 /* ============ 布局预设 ============ */
 const PRESETS = [
@@ -530,31 +560,41 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') refreshWakeLock();
 });
 
-/* ============ 更多菜单 ============ */
+/* ============ 更多：图标按钮面板 ============ */
 function openMore(slot) {
   if (!slot) return;
   state.moreTarget = slot;
   const panel = $('#morePanel');
   panel.innerHTML = '';
+
+  const isMain = state.mainSlot === slot;
+  const isSolo = state.soloSlot === slot;
+
   const items = [
-    { text: state.mainSlot === slot ? '退出主窗口' : '设为主窗口', cb: () => { toggleMain(slot); closeMore(); } },
-    { text: '全屏', cb: () => { slot.enterFullscreen(); closeMore(); } },
-    { text: '倍速 ' + CONFIG.SPEEDS[slot.speedIdx] + '×', cb: () => { slot.cycleSpeed(); closeMore(); } },
-    { text: state.soloSlot === slot ? '取消独享' : '独享出声', cb: () => { toggleSolo(slot); closeMore(); } },
-    { text: '旋转', cb: () => { slot.rotate(); closeMore(); } },
-    { text: slot.fitCover ? '完整显示' : '铺满画面', cb: () => { slot.toggleFit(); closeMore(); } },
-    { text: '截图', cb: () => { slot.snap(); closeMore(); } },
-    { text: '画中画', cb: () => { slot.togglePip(); closeMore(); } },
-    { text: '刷新这一路', cb: () => { reloadSlot(slot); closeMore(); } },
-    { text: '替换内容', cb: () => { openModal(slot); closeMore(); } },
+    { icon: ICON.main, label: isMain ? '退出主窗' : '主窗口', on: isMain, cb: () => { toggleMain(slot); closeMore(); } },
+    { icon: ICON.full, label: '全屏', cb: () => { slot.enterFullscreen(); closeMore(); } },
+    { txt: CONFIG.SPEEDS[slot.speedIdx] + '×', label: '倍速', cb: () => { slot.cycleSpeed(); closeMore(); } },
+    { txt: '独', label: isSolo ? '取消独享' : '独享', on: isSolo, cb: () => { toggleSolo(slot); closeMore(); } },
+    { icon: ICON.rotate, label: '旋转', cb: () => { slot.rotate(); closeMore(); } },
+    { icon: ICON.fit, label: slot.fitCover ? '完整显示' : '铺满', on: slot.fitCover, cb: () => { slot.toggleFit(); closeMore(); } },
+    { icon: ICON.snap, label: '截图', cb: () => { slot.snap(); closeMore(); } },
+    { icon: ICON.pip, label: '画中画', cb: () => { slot.togglePip(); closeMore(); } },
+    { icon: ICON.refresh, label: '刷新', cb: () => { reloadSlot(slot); closeMore(); } },
+    { icon: ICON.add, label: '替换', cb: () => { openModal(slot); closeMore(); } },
   ];
+
   items.forEach(it => {
     const btn = document.createElement('button');
-    btn.className = 'more-item';
-    btn.textContent = it.text;
+    btn.className = 'more-item' + (it.on ? ' on' : '');
+    if (it.icon) {
+      btn.innerHTML = it.icon + '<span class="mi-label">' + it.label + '</span>';
+    } else {
+      btn.innerHTML = '<span class="mi-txt">' + it.txt + '</span><span class="mi-label">' + it.label + '</span>';
+    }
     btn.onclick = it.cb;
     panel.appendChild(btn);
   });
+
   $('#moreMask').classList.add('show');
   clearTimeout(slot._idleTimer);
   slot.el.classList.remove('idle');
@@ -574,8 +614,8 @@ $('#moreMask').onclick = e => { if (e.target === $('#moreMask')) closeMore(); };
 /* ============ Slot ============ */
 const SLOT_TPL = `
 <div class="tool-row">
-  <button class="icon-btn act-mute" title="静音">${ICON.volume}</button>
-  <div class="vol-wrap"><input type="range" class="vol" min="0" max="1" step="0.01" value="1" title="音量"></div>
+  <button class="icon-btn act-mute" title="短按静音 / 长按调音量">${ICON.volume}</button>
+  <div class="spacer"></div>
   <button class="icon-btn act-more" title="更多">${ICON.more}</button>
 </div>
 <div class="screen">
@@ -591,6 +631,9 @@ const SLOT_TPL = `
 <div class="progress-row">
   <div class="time-line"><span class="t-cur">00:00</span><span class="t-dur">00:00</span></div>
   <input type="range" class="progress" min="0" max="0" step="0.1" value="0">
+</div>
+<div class="vol-popup">
+  <div class="vp-wrap"><input type="range" class="vp-range" min="0" max="1" step="0.01" value="1"></div>
 </div>`;
 
 let suppressClickUntil = 0;
@@ -618,6 +661,9 @@ class Slot {
     this._seeking = false;
     this._clickTimer = null;
     this._hiddenPaused = false;
+    this._muteTimer = null;
+    this._muteLong = false;
+    this._volDocHandler = null;
 
     this.el = document.createElement('div');
     this.el.className = 'slot';
@@ -644,9 +690,10 @@ class Slot {
     this.tDur = q('.t-dur');
     this.muteBtn = q('.act-mute');
     this.moreBtn = q('.act-more');
-    this.volInput = q('.vol');
     this.playBtn = q('.act-toggle');
     this.toolRow = q('.tool-row');
+    this.volPopup = q('.vol-popup');
+    this.volRange = q('.vp-range');
   }
 
   _bindUi() {
@@ -655,23 +702,43 @@ class Slot {
     this.playBtn.onclick = e => { e.stopPropagation(); activateSlot(this); this.togglePlay(); };
     this.el.querySelector('.act-back30').onclick = e => { e.stopPropagation(); activateSlot(this); this.seekBy(-30); };
     this.el.querySelector('.act-fwd30').onclick = e => { e.stopPropagation(); activateSlot(this); this.seekBy(30); };
-
-    this.muteBtn.onclick = e => { e.stopPropagation(); activateSlot(this); this.setMuted(!this.muted); };
     this.moreBtn.onclick = e => { e.stopPropagation(); activateSlot(this); openMore(this); };
 
-    // 音量条交互时重置自动隐藏计时
-    const keepAlive = () => { if (this.el.classList.contains('active')) showCtrl(this); };
-    this.toolRow.addEventListener('touchstart', keepAlive, { passive: true });
-    this.toolRow.addEventListener('mousemove', keepAlive);
+    // 音量图标：短按静音，长按弹出音量条
+    this.muteBtn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      activateSlot(this);
+      this._muteLong = false;
+      clearTimeout(this._muteTimer);
+      this._muteTimer = setTimeout(() => {
+        this._muteLong = true;
+        this.toggleVolPopup(true);
+        if (navigator.vibrate) navigator.vibrate(10);
+      }, CONFIG.VOL_LONG_MS);
+    });
+    this.muteBtn.addEventListener('pointerup', e => {
+      e.stopPropagation();
+      clearTimeout(this._muteTimer);
+      if (!this._muteLong) this.setMuted(!this.muted);
+      this._muteLong = false;
+    });
+    this.muteBtn.addEventListener('pointercancel', () => {
+      clearTimeout(this._muteTimer);
+      this._muteLong = false;
+    });
+    this.muteBtn.addEventListener('pointerleave', () => {
+      clearTimeout(this._muteTimer);
+    });
 
-    this.volInput.oninput = () => {
-      this.volume = Number(this.volInput.value);
+    this.volRange.oninput = () => {
+      this.volume = Number(this.volRange.value);
       this.muted = this.volume <= 0;
       if (state.soloSlot && state.soloSlot !== this) state.soloSlot = null;
       syncAllAudio();
-      showCtrl(this);
+      clearTimeout(this._idleTimer);
+      this.el.classList.remove('idle');
     };
-    this.volInput.addEventListener('pointerdown', () => showCtrl(this));
 
     this.progress.oninput = () => {
       if (!this.media || !isFinite(this.media.duration)) return;
@@ -683,33 +750,65 @@ class Slot {
       showCtrl(this);
     };
 
-    // 单击：切换控件显隐；双击：全屏
     this.screen.addEventListener('click', e => {
       if (Date.now() < suppressClickUntil) return;
-      if (e.target.closest('.icon-btn, .center-ctrl, .placeholder, .progress-row, input, .audio-card')) return;
+      if (e.target.closest('.icon-btn, .center-ctrl, .placeholder, .progress-row, input, .audio-card, .vol-popup')) return;
 
       e.preventDefault();
-      activateSlot(this);
 
       if (this._clickTimer) {
         clearTimeout(this._clickTimer);
         this._clickTimer = null;
         this.enterFullscreen();
-      } else {
-        this._clickTimer = setTimeout(() => {
-          this._clickTimer = null;
-          if (this.el.classList.contains('idle')) {
-            showCtrl(this);
-          } else {
-            this.el.classList.add('idle');
-          }
-        }, CONFIG.CLICK_DELAY_MS);
+        return;
       }
+
+      this._clickTimer = setTimeout(() => {
+        this._clickTimer = null;
+        const isIdle = this.el.classList.contains('idle');
+        if (isIdle) {
+          activateSlot(this);
+        } else {
+          clearTimeout(this._idleTimer);
+          this.el.classList.add('idle');
+        }
+      }, CONFIG.CLICK_DELAY_MS);
     });
   }
 
+  toggleVolPopup(show) {
+    const pop = this.volPopup;
+    if (!pop) return;
+    if (show === undefined) show = !pop.classList.contains('show');
+    if (show) {
+      this.volRange.value = this.volume;
+      pop.classList.add('show');
+      clearTimeout(this._idleTimer);
+      this.el.classList.remove('idle');
+      if (this._volDocHandler) {
+        document.removeEventListener('pointerdown', this._volDocHandler, true);
+        this._volDocHandler = null;
+      }
+      this._volDocHandler = ev => {
+        if (!pop.contains(ev.target) && !this.muteBtn.contains(ev.target)) {
+          this.toggleVolPopup(false);
+        }
+      };
+      setTimeout(() => {
+        if (this._volDocHandler) document.addEventListener('pointerdown', this._volDocHandler, true);
+      }, 0);
+    } else {
+      pop.classList.remove('show');
+      if (this._volDocHandler) {
+        document.removeEventListener('pointerdown', this._volDocHandler, true);
+        this._volDocHandler = null;
+      }
+      showCtrl(this);
+    }
+  }
+
   _bindPointer() {
-    const skip = e => e.target.closest('.icon-btn, .center-ctrl, .placeholder, .progress-row, .audio-card, .tool-row, input');
+    const skip = e => e.target.closest('.icon-btn, .center-ctrl, .placeholder, .progress-row, .audio-card, .tool-row, input, .vol-popup');
     const start = (x, y) => {
       if (state.drag) return;
       const d = { slot: this, startX: x, startY: y, moved: false, timer: null };
@@ -717,6 +816,7 @@ class Slot {
         if (state.drag !== d) return;
         this.el.classList.add('dragging');
         showCtrl(this);
+        suppressClickUntil = Date.now() + 800;
         if (navigator.vibrate) navigator.vibrate(10);
       }, CONFIG.LONG_PRESS_MS);
       state.drag = d;
@@ -776,9 +876,6 @@ class Slot {
   _updateMuteUI() {
     this.muteBtn.innerHTML = this.muted ? ICON.mute : ICON.volume;
     this.muteBtn.classList.toggle('on', this.muted);
-    if (this.volInput && Number(this.volInput.value) !== this.volume) {
-      this.volInput.value = this.volume;
-    }
     refreshGlobalMuteIcon();
   }
 
@@ -938,6 +1035,7 @@ class Slot {
   }
 
   close() {
+    this.toggleVolPopup(false);
     this._teardownMedia();
     this.srcUrl = '';
     this.name = '';
@@ -1553,6 +1651,7 @@ function handleUrlParams() {
 }
 
 /* ============ 初始化 ============ */
+bindThemeControls();
 loadTheme();
 applyPreset(PRESETS[0]);
 refreshGlobalMuteIcon();
