@@ -22,24 +22,22 @@
 html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden;touch-action:manipulation;}
 
 .stage{display:grid;height:100%;padding:var(--gap) var(--gap) 84px;gap:var(--gap)}
-.slot{display:flex;flex-direction:column;background:#0a0a0a;border:1px solid var(--border);min-height:0;min-width:0;overflow:hidden}
-.slot.fs{position:fixed;inset:0;z-index:70;width:100%;height:100%;border:none}
+.slot{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);min-height:0;min-width:0;overflow:hidden}
+.slot.fs{position:fixed;inset:0;z-index:70;width:100%;height:100%;border:none;background:#000}
 .slot.dragging{outline:3px solid var(--accent);outline-offset:-3px;z-index:20}
 .slot.drag-over{outline:3px dashed var(--accent);outline-offset:-3px;z-index:19}
 
-/* 工具条改为单行滚动，防止换行占满屏幕 */
 .tool-row{display:none;align-items:center;gap:6px;padding:4px 8px;background:#000;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;}
 .tool-row::-webkit-scrollbar{display:none;}
 .slot.active .tool-row{display:flex}
 .slot.idle .tool-row,.slot.idle .center-ctrl,.slot.idle .progress-row{display:none!important}
-.tool-row .spacer{display:none;} /* 取消占位，让按钮靠左紧凑 */
+.tool-row .spacer{flex:1;}
 
-/* 统一调小图标尺寸 */
 .icon-btn{background:none;border:none;color:var(--text);font-size:14px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;}
 .icon-btn svg{width:18px;height:18px;fill:currentColor;}
 .icon-btn.on{color:var(--accent)}
 .icon-btn.off{color:#666}
-.vol-wrap{display:flex;align-items:center;flex:none;width:56px;margin:0 2px;}
+.vol-wrap{display:flex;align-items:center;flex:1;min-width:60px;max-width:120px;margin:0 4px;}
 
 .screen{position:relative;flex:1;min-height:0;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:manipulation;}
 .screen video{width:100%;height:100%;object-fit:contain;background:#000;-webkit-user-select:none;user-select:none;}
@@ -60,7 +58,6 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
 .center-ctrl button{pointer-events:auto;background:rgba(0,0,0,.35);border:none;color:var(--text);width:44px;height:44px;border-radius:50%;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .center-ctrl .main-play{width:56px;height:56px;background:rgba(0,0,0,.45)}
 
-/* 调小占位符的 + 号尺寸 */
 .placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#ccc;width:100%;height:100%;cursor:pointer;padding:0 12px;}
 .placeholder .plus{width:44px;height:44px;border-radius:50%;background:var(--text);color:#000;font-size:24px;display:flex;align-items:center;justify-content:center;}
 .placeholder span{font-size:14px;text-align:center;line-height:1.5}
@@ -81,7 +78,13 @@ input[type=range].vol{height:20px}
 input[type=range].vol::-webkit-slider-thumb{width:12px;height:12px;margin-top:-4px}
 input[type=range].vol::-moz-range-thumb{width:12px;height:12px}
 
-.bottom-bar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--panel);border-radius:999px;max-width:calc(100vw - 24px);overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+/* 底部工具栏：默认显示5个，可左右滑动 */
+.bottom-bar{
+  position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:60;
+  display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--panel);border-radius:999px;
+  width:max-content;max-width:220px;
+  overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
 .bottom-bar::-webkit-scrollbar{display:none}
 .bottom-bar .icon-btn{color:var(--text);flex:none}
 .bottom-bar .icon-btn.off{color:#666}
@@ -113,12 +116,55 @@ input[type=range].vol::-moz-range-thumb{width:12px;height:12px}
 .lp-thumb .cell{background:#eee;border-radius:1px}
 .lp-count{position:absolute;right:6px;bottom:4px;font-size:10px;color:#ccc}
 .lp-close{display:block;margin:22px auto 0;background:none;border:none;color:var(--text);font-size:30px;cursor:pointer}
+
+/* 更多菜单 */
+.more-mask{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:110;display:none;align-items:flex-end;justify-content:center;}
+.more-mask.show{display:flex;}
+.more-panel{
+  width:calc(100% - 16px);max-width:520px;background:var(--panel);
+  border-radius:18px;padding:14px;margin-bottom:10px;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+}
+.more-item{
+  padding:14px 8px;border:none;border-radius:12px;
+  background:var(--panel-2);color:var(--text);font-size:14px;
+  cursor:pointer;text-align:center;line-height:1.3;
+}
+.more-item:active{background:var(--panel-3);}
+
+/* 主题面板 */
+.theme-mask{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:none;align-items:flex-end;justify-content:center;}
+.theme-mask.show{display:flex;}
+.theme-panel{width:100%;max-width:520px;background:var(--panel);border-radius:20px 20px 0 0;padding:20px 16px 28px;}
+.theme-panel h3{font-size:15px;margin-bottom:12px;color:var(--text-mid);font-weight:500;}
+.theme-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;}
+.theme-swatch{
+  width:42px;height:42px;border-radius:50%;
+  border:3px solid transparent;cursor:pointer;
+  outline:none;position:relative;
+  transition:border-color .15s ease;
+}
+.theme-swatch.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);}
+.theme-swatch:active{opacity:.8;}
+.theme-swatch[data-bg="black"]{background:#000;}
+.theme-swatch[data-bg="darkGray"]{background:#222;}
+.theme-swatch[data-bg="darkBlue"]{background:#0f1b2d;}
+.theme-swatch[data-bg="darkPurple"]{background:#1a0f2d;}
+.theme-swatch[data-bg="darkGreen"]{background:#0f1f16;}
+.theme-swatch[data-accent="blue"]{background:#4da3ff;}
+.theme-swatch[data-accent="green"]{background:#4dff9b;}
+.theme-swatch[data-accent="orange"]{background:#ffa64d;}
+.theme-swatch[data-accent="pink"]{background:#ff4d9b;}
+.theme-swatch[data-accent="purple"]{background:#a54dff;}
+.theme-close-row{display:flex;justify-content:center;}
+.theme-close-row button{width:100%;padding:14px;background:var(--panel-2);border:none;border-radius:var(--radius);color:var(--text);font-size:15px;cursor:pointer;}
 </style>
 </head>
 <body>
 
 <div class="stage" id="stage"></div>
 
+<!-- 底部工具栏：默认展示前 5 个，可左右滑动 -->
 <div class="bottom-bar" id="bottomBar">
   <button class="icon-btn" id="bPlay" title="全部播放">
     <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
@@ -127,6 +173,16 @@ input[type=range].vol::-moz-range-thumb{width:12px;height:12px}
     <svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
   </button>
   <button class="icon-btn" id="bMute" title="全部静音"></button>
+  <button class="icon-btn" id="bAdd" title="添加">
+    <svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>
+  </button>
+  <button class="icon-btn" id="bLayout" title="布局">
+    <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>
+  </button>
+
+  <button class="icon-btn" id="bClose" title="关闭当前">
+    <svg viewBox="0 0 24 24"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6 6.4 5z"/></svg>
+  </button>
   <button class="icon-btn" id="bSave" title="保存">
     <svg viewBox="0 0 24 24"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H7V5h8v4z"/></svg>
   </button>
@@ -136,17 +192,12 @@ input[type=range].vol::-moz-range-thumb{width:12px;height:12px}
   <button class="icon-btn" id="bClip" title="从剪贴板粘贴推送">
     <svg viewBox="0 0 24 24"><path d="M19 2h-4.18C13.4.84 12.3 0 11 0S8.6.84 8.18 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H4V4h2v2h12V4h2v16zM13 12h-2v3H8v2h3v3h2v-3h3v-2h-3z"/></svg>
   </button>
-  <button class="icon-btn" id="bAdd" title="添加">
-    <svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>
-  </button>
-  <button class="icon-btn" id="bClose" title="关闭当前">
-    <svg viewBox="0 0 24 24"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6 6.4 5z"/></svg>
-  </button>
-  <button class="icon-btn" id="bLayout" title="布局">
-    <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>
+  <button class="icon-btn" id="bTheme" title="主题">
+    <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
   </button>
 </div>
 
+<!-- 导入弹窗 -->
 <div class="modal-mask" id="modalMask">
   <div class="modal">
     <h3>导入到这一路</h3>
@@ -162,6 +213,7 @@ input[type=range].vol::-moz-range-thumb{width:12px;height:12px}
   </div>
 </div>
 
+<!-- 布局选择面板 -->
 <div class="layout-mask" id="layoutMask">
   <div class="layout-panel">
     <div class="lp-filter">
@@ -176,6 +228,36 @@ input[type=range].vol::-moz-range-thumb{width:12px;height:12px}
   </div>
 </div>
 
+<!-- 更多菜单 -->
+<div class="more-mask" id="moreMask">
+  <div class="more-panel" id="morePanel"></div>
+</div>
+
+<!-- 主题面板 -->
+<div class="theme-mask" id="themeMask">
+  <div class="theme-panel">
+    <h3>背景颜色</h3>
+    <div class="theme-row" id="themeBgRow">
+      <button class="theme-swatch" data-bg="black" title="纯黑"></button>
+      <button class="theme-swatch" data-bg="darkGray" title="深灰"></button>
+      <button class="theme-swatch" data-bg="darkBlue" title="深蓝"></button>
+      <button class="theme-swatch" data-bg="darkPurple" title="暗紫"></button>
+      <button class="theme-swatch" data-bg="darkGreen" title="暗绿"></button>
+    </div>
+    <h3>主题颜色</h3>
+    <div class="theme-row" id="themeAccentRow">
+      <button class="theme-swatch" data-accent="blue" title="蓝色"></button>
+      <button class="theme-swatch" data-accent="green" title="绿色"></button>
+      <button class="theme-swatch" data-accent="orange" title="橙色"></button>
+      <button class="theme-swatch" data-accent="pink" title="粉色"></button>
+      <button class="theme-swatch" data-accent="purple" title="紫色"></button>
+    </div>
+    <div class="theme-close-row">
+      <button id="themeClose">关闭</button>
+    </div>
+  </div>
+</div>
+
 <input type="file" id="fileInput" accept="video/*,audio/*,.m3u8,.mp3,.mp4" hidden>
 <div class="toast" id="toast"></div>
 
@@ -187,9 +269,10 @@ const $ = s => document.querySelector(s);
 
 const CONFIG = {
   SPEEDS: [0.5, 1, 1.5, 2],
-  CTRL_HIDE_MS: 3000,
+  CTRL_HIDE_MS: 8000,
   SAVE_KEY: 'splitPlayerSave_v2',
   SAVE_VERSION: 2,
+  THEME_KEY: 'splitPlayerTheme',
   PUSH_CHANNEL: 'splitPlayerPush',
   HLS_RE: /m3u8(\?|#|$)/i,
   AUDIO_RE: /\.(mp3|aac|m4a|wav|ogg|flac)(\?|#|$)/i,
@@ -201,6 +284,9 @@ const CONFIG = {
 const ICON = {
   volume: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>',
   mute: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4-2.7-2.7z"/></svg>',
+  more: '<svg viewBox="0 0 24 24"><path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
   full: '<svg viewBox="0 0 24 24"><path d="M5 5h5V3H3v7h2V5zm14 0h-5V3h7v7h-2V5zM5 19h5v2H3v-7h2v5zm14 0h-5v2h7v-7h-2v5z"/></svg>',
   rotate: '<svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>',
   fit: '<svg viewBox="0 0 24 24"><path d="M4 4h4v2H6v2H4V4zm12 0h4v4h-2V6h-2V4zM4 14h2v2h2v4H4v-4zm14 0h2v4h-4v-2h2v-2z"/></svg>',
@@ -221,7 +307,9 @@ const state = {
   filterCount: 0,
   globalMuted: true,
   modalTarget: null,
+  moreTarget: null,
   drag: null,
+  theme: { bg: 'black', accent: 'blue' },
 };
 
 function fmt(sec) {
@@ -268,6 +356,76 @@ function resolveTitle(titleOverride, name, srcUrl) {
   } catch (e) { return u; }
 }
 
+/* ============ 主题 ============ */
+const BACKGROUNDS = {
+  black:     { bg: '#000000', panel: '#1c1c1e', panel2: '#2c2c2e' },
+  darkGray:  { bg: '#111111', panel: '#242424', panel2: '#343434' },
+  darkBlue:  { bg: '#0f1b2d', panel: '#152233', panel2: '#1e3045' },
+  darkPurple:{ bg: '#1a0f2d', panel: '#221533', panel2: '#33214a' },
+  darkGreen: { bg: '#0f1f16', panel: '#152219', panel2: '#1e3327' },
+};
+const ACCENTS = {
+  blue: '#4da3ff',
+  green: '#4dff9b',
+  orange: '#ffa64d',
+  pink: '#ff4d9b',
+  purple: '#a54dff',
+};
+
+function applyTheme(bgKey, accentKey) {
+  const bgDef = BACKGROUNDS[bgKey] || BACKGROUNDS.black;
+  const accent = ACCENTS[accentKey] || ACCENTS.blue;
+  const root = document.documentElement.style;
+  root.setProperty('--bg', bgDef.bg);
+  root.setProperty('--panel', bgDef.panel);
+  root.setProperty('--panel-2', bgDef.panel2);
+  root.setProperty('--accent', accent);
+  state.theme = { bg: bgKey, accent: accentKey };
+  document.querySelectorAll('#themeBgRow .theme-swatch').forEach(b => {
+    b.classList.toggle('on', b.dataset.bg === bgKey);
+  });
+  document.querySelectorAll('#themeAccentRow .theme-swatch').forEach(b => {
+    b.classList.toggle('on', b.dataset.accent === accentKey);
+  });
+  try { localStorage.setItem(CONFIG.THEME_KEY, JSON.stringify(state.theme)); } catch (e) {}
+}
+
+function loadTheme() {
+  try {
+    const raw = localStorage.getItem(CONFIG.THEME_KEY);
+    if (raw) {
+      const t = JSON.parse(raw);
+      if (t && BACKGROUNDS[t.bg] && ACCENTS[t.accent]) {
+        applyTheme(t.bg, t.accent);
+        return;
+      }
+    }
+  } catch (e) {}
+  applyTheme('black', 'blue');
+}
+
+function openTheme() {
+  $('#themeMask').classList.add('show');
+}
+function closeTheme() {
+  $('#themeMask').classList.remove('show');
+}
+
+$('#themeBgRow').addEventListener('click', e => {
+  const btn = e.target.closest('.theme-swatch');
+  if (!btn) return;
+  applyTheme(btn.dataset.bg, state.theme.accent);
+});
+$('#themeAccentRow').addEventListener('click', e => {
+  const btn = e.target.closest('.theme-swatch');
+  if (!btn) return;
+  applyTheme(state.theme.bg, btn.dataset.accent);
+});
+$('#themeClose').onclick = closeTheme;
+$('#themeMask').onclick = e => { if (e.target === $('#themeMask')) closeTheme(); };
+$('#bTheme').onclick = openTheme;
+
+/* ============ 布局预设 ============ */
 const PRESETS = [
   { id: 'l2v', count: 2, cols: '1fr', rows: '1fr 1fr', cells: [{r:1,c:1},{r:2,c:1}] },
   { id: 'l2h', count: 2, cols: '1fr 1fr', rows: '1fr', cells: [{r:1,c:1},{r:1,c:2}] },
@@ -340,7 +498,6 @@ function refreshCloseBtn() {
 let wakeLock = null;
 let wakeTimer = null;
 let wakeWarned = false;
-
 function wakeSupported() { return 'wakeLock' in navigator; }
 
 async function refreshWakeLock() {
@@ -373,20 +530,53 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') refreshWakeLock();
 });
 
+/* ============ 更多菜单 ============ */
+function openMore(slot) {
+  if (!slot) return;
+  state.moreTarget = slot;
+  const panel = $('#morePanel');
+  panel.innerHTML = '';
+  const items = [
+    { text: state.mainSlot === slot ? '退出主窗口' : '设为主窗口', cb: () => { toggleMain(slot); closeMore(); } },
+    { text: '全屏', cb: () => { slot.enterFullscreen(); closeMore(); } },
+    { text: '倍速 ' + CONFIG.SPEEDS[slot.speedIdx] + '×', cb: () => { slot.cycleSpeed(); closeMore(); } },
+    { text: state.soloSlot === slot ? '取消独享' : '独享出声', cb: () => { toggleSolo(slot); closeMore(); } },
+    { text: '旋转', cb: () => { slot.rotate(); closeMore(); } },
+    { text: slot.fitCover ? '完整显示' : '铺满画面', cb: () => { slot.toggleFit(); closeMore(); } },
+    { text: '截图', cb: () => { slot.snap(); closeMore(); } },
+    { text: '画中画', cb: () => { slot.togglePip(); closeMore(); } },
+    { text: '刷新这一路', cb: () => { reloadSlot(slot); closeMore(); } },
+    { text: '替换内容', cb: () => { openModal(slot); closeMore(); } },
+  ];
+  items.forEach(it => {
+    const btn = document.createElement('button');
+    btn.className = 'more-item';
+    btn.textContent = it.text;
+    btn.onclick = it.cb;
+    panel.appendChild(btn);
+  });
+  $('#moreMask').classList.add('show');
+  clearTimeout(slot._idleTimer);
+  slot.el.classList.remove('idle');
+}
+
+function closeMore() {
+  $('#moreMask').classList.remove('show');
+  if (state.moreTarget) {
+    const s = state.moreTarget;
+    s._idleTimer = setTimeout(() => s.el.classList.add('idle'), CONFIG.CTRL_HIDE_MS);
+  }
+  state.moreTarget = null;
+}
+
+$('#moreMask').onclick = e => { if (e.target === $('#moreMask')) closeMore(); };
+
+/* ============ Slot ============ */
 const SLOT_TPL = `
 <div class="tool-row">
   <button class="icon-btn act-mute" title="静音">${ICON.volume}</button>
   <div class="vol-wrap"><input type="range" class="vol" min="0" max="1" step="0.01" value="1" title="音量"></div>
-  <button class="icon-btn act-solo" title="仅此路出声">独</button>
-  <button class="icon-btn act-speed" title="倍速">1×</button>
-  <button class="icon-btn act-main" title="主窗口">${ICON.main}</button>
-  <button class="icon-btn act-snap" title="截图保存">${ICON.snap}</button>
-  <button class="icon-btn act-rotate" title="旋转">${ICON.rotate}</button>
-  <button class="icon-btn act-fit" title="画面适配">${ICON.fit}</button>
-  <button class="icon-btn act-reload" title="刷新这一路">${ICON.refresh}</button>
-  <button class="icon-btn act-pip" title="画中画">${ICON.pip}</button>
-  <button class="icon-btn act-full" title="全屏">${ICON.full}</button>
-  <button class="icon-btn act-add" title="添加">${ICON.add}</button>
+  <button class="icon-btn act-more" title="更多">${ICON.more}</button>
 </div>
 <div class="screen">
   <div class="title-bar"><span class="t-badge"></span><span class="t-name"></span></div>
@@ -453,34 +643,26 @@ class Slot {
     this.tCur = q('.t-cur');
     this.tDur = q('.t-dur');
     this.muteBtn = q('.act-mute');
-    this.soloBtn = q('.act-solo');
-    this.speedBtn = q('.act-speed');
-    this.mainBtn = q('.act-main');
-    this.fitBtn = q('.act-fit');
-    this.reloadBtn = q('.act-reload');
-    this.pipBtn = q('.act-pip');
-    this.snapBtn = q('.act-snap');
+    this.moreBtn = q('.act-more');
     this.volInput = q('.vol');
     this.playBtn = q('.act-toggle');
+    this.toolRow = q('.tool-row');
   }
 
   _bindUi() {
     const pick = () => { activateSlot(this); openModal(this); };
-    this.el.querySelector('.act-add').onclick = pick;
     this.placeholder.onclick = pick;
     this.playBtn.onclick = e => { e.stopPropagation(); activateSlot(this); this.togglePlay(); };
     this.el.querySelector('.act-back30').onclick = e => { e.stopPropagation(); activateSlot(this); this.seekBy(-30); };
     this.el.querySelector('.act-fwd30').onclick = e => { e.stopPropagation(); activateSlot(this); this.seekBy(30); };
-    this.el.querySelector('.act-full').onclick = e => { e.stopPropagation(); this.enterFullscreen(); };
-    this.el.querySelector('.act-rotate').onclick = e => { e.stopPropagation(); activateSlot(this); this.rotate(); };
-    this.mainBtn.onclick = e => { e.stopPropagation(); activateSlot(this); toggleMain(this); };
+
     this.muteBtn.onclick = e => { e.stopPropagation(); activateSlot(this); this.setMuted(!this.muted); };
-    this.soloBtn.onclick = e => { e.stopPropagation(); activateSlot(this); toggleSolo(this); };
-    this.speedBtn.onclick = e => { e.stopPropagation(); activateSlot(this); this.cycleSpeed(); };
-    this.fitBtn.onclick = e => { e.stopPropagation(); activateSlot(this); this.toggleFit(); };
-    this.reloadBtn.onclick = e => { e.stopPropagation(); activateSlot(this); reloadSlot(this); };
-    this.pipBtn.onclick = e => { e.stopPropagation(); activateSlot(this); this.togglePip(); };
-    this.snapBtn.onclick = e => { e.stopPropagation(); activateSlot(this); this.snap(); };
+    this.moreBtn.onclick = e => { e.stopPropagation(); activateSlot(this); openMore(this); };
+
+    // 音量条交互时重置自动隐藏计时
+    const keepAlive = () => { if (this.el.classList.contains('active')) showCtrl(this); };
+    this.toolRow.addEventListener('touchstart', keepAlive, { passive: true });
+    this.toolRow.addEventListener('mousemove', keepAlive);
 
     this.volInput.oninput = () => {
       this.volume = Number(this.volInput.value);
@@ -489,6 +671,7 @@ class Slot {
       syncAllAudio();
       showCtrl(this);
     };
+    this.volInput.addEventListener('pointerdown', () => showCtrl(this));
 
     this.progress.oninput = () => {
       if (!this.media || !isFinite(this.media.duration)) return;
@@ -500,11 +683,11 @@ class Slot {
       showCtrl(this);
     };
 
-    // 单击：切换控件显隐；双击：全屏（不再暂停视频）
+    // 单击：切换控件显隐；双击：全屏
     this.screen.addEventListener('click', e => {
       if (Date.now() < suppressClickUntil) return;
       if (e.target.closest('.icon-btn, .center-ctrl, .placeholder, .progress-row, input, .audio-card')) return;
-      
+
       e.preventDefault();
       activateSlot(this);
 
@@ -529,13 +712,7 @@ class Slot {
     const skip = e => e.target.closest('.icon-btn, .center-ctrl, .placeholder, .progress-row, .audio-card, .tool-row, input');
     const start = (x, y) => {
       if (state.drag) return;
-      const d = {
-        slot: this,
-        startX: x,
-        startY: y,
-        moved: false,
-        timer: null,
-      };
+      const d = { slot: this, startX: x, startY: y, moved: false, timer: null };
       d.timer = setTimeout(() => {
         if (state.drag !== d) return;
         this.el.classList.add('dragging');
@@ -567,7 +744,6 @@ class Slot {
         this._syncRate();
         this.tDur.textContent = fmt(m.duration);
         this.progress.max = isFinite(m.duration) ? m.duration : 0;
-        this.refreshPipBtn();
       },
       timeupdate: () => {
         if (this._seeking) return;
@@ -582,8 +758,6 @@ class Slot {
         clearTimeout(this._errTimer);
         this._errTimer = setTimeout(() => toast('第' + (this.index + 1) + '路加载失败'), 200);
       },
-      enterpictureinpicture: () => this.pipBtn.classList.add('on'),
-      leavepictureinpicture: () => this.pipBtn.classList.remove('on'),
     };
     Object.keys(on).forEach(k => m.addEventListener(k, on[k]));
     this._detach = () => {
@@ -602,7 +776,6 @@ class Slot {
   _updateMuteUI() {
     this.muteBtn.innerHTML = this.muted ? ICON.mute : ICON.volume;
     this.muteBtn.classList.toggle('on', this.muted);
-    this.soloBtn.classList.toggle('on', state.soloSlot === this);
     if (this.volInput && Number(this.volInput.value) !== this.volume) {
       this.volInput.value = this.volume;
     }
@@ -611,11 +784,6 @@ class Slot {
 
   setPlayIcon(paused) {
     this.playBtn.textContent = paused ? '▶' : '❚❚';
-  }
-
-  refreshPipBtn() {
-    const ok = !!(this.media && document.pictureInPictureEnabled && !this.isAudio);
-    this.pipBtn.style.display = ok ? '' : 'none';
   }
 
   refreshView() {
@@ -635,8 +803,6 @@ class Slot {
     else if (this.rotation === 180) this.screen.classList.add('rot180');
     else if (this.rotation === 270) this.screen.classList.add('rot270');
     this.screen.classList.toggle('cover', this.fitCover);
-    this.fitBtn.classList.toggle('on', this.fitCover);
-    this.speedBtn.textContent = CONFIG.SPEEDS[this.speedIdx] + '×';
 
     this.titleEl.textContent = this.media ? resolveTitle(this.titleOverride, this.name, this.srcUrl) : '';
     this.titleBadge.textContent = this.media
@@ -650,7 +816,6 @@ class Slot {
     this.progress.value = m ? m.currentTime : 0;
     this.setPlayIcon(!m || m.paused);
     this._updateMuteUI();
-    this.refreshPipBtn();
     refreshCloseBtn();
     refreshWakeLock();
   }
@@ -811,7 +976,6 @@ class Slot {
     if (!this.media) { toast('这一路还没有内容'); return; }
     this.speedIdx = (this.speedIdx + 1) % CONFIG.SPEEDS.length;
     try { this.media.playbackRate = CONFIG.SPEEDS[this.speedIdx]; } catch (e) {}
-    this.speedBtn.textContent = CONFIG.SPEEDS[this.speedIdx] + '×';
   }
 
   rotate() {
@@ -825,7 +989,6 @@ class Slot {
   toggleFit() {
     this.fitCover = !this.fitCover;
     this.screen.classList.toggle('cover', this.fitCover);
-    this.fitBtn.classList.toggle('on', this.fitCover);
     toast(this.fitCover ? '铺满画面（可能裁切）' : '完整显示（留黑边）');
   }
 
@@ -843,7 +1006,6 @@ class Slot {
     }
   }
 
-  // 截图功能：直接截取视频帧并下载
   snap() {
     if (!this.media || this.isAudio) { toast('当前无画面可截图'); return; }
     try {
@@ -855,10 +1017,9 @@ class Slot {
       const ctx = canvas.getContext('2d');
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-      
       const a = document.createElement('a');
       a.href = dataUrl;
-      a.download = `截图_${new Date().getTime()}.jpg`;
+      a.download = '截图_' + new Date().getTime() + '.jpg';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -947,7 +1108,6 @@ function applyPreset(p) {
   if (!p) return;
   state.curPreset = p;
   state.mainSlot = null;
-  state.slots.forEach(s => s.mainBtn.classList.remove('on'));
   ensureSlots(p.count);
 
   const all = state.slots;
@@ -999,12 +1159,10 @@ function enterMain(slot) {
     slot.el.style.gridColumn = '1 / span ' + others.length;
     others.forEach((o, i) => { o.el.style.gridRow = 2; o.el.style.gridColumn = i + 1; });
   }
-  state.slots.forEach(s => s.mainBtn.classList.toggle('on', s === slot));
 }
 
 function exitMain() {
   state.mainSlot = null;
-  state.slots.forEach(s => s.mainBtn.classList.remove('on'));
   applyPreset(state.curPreset);
 }
 
@@ -1080,7 +1238,6 @@ document.addEventListener('touchcancel', e => {
   if (t) onDragEnd(t.clientX, t.clientY);
 });
 
-// 阻止默认双击缩放
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => {
@@ -1090,6 +1247,7 @@ document.addEventListener('dblclick', e => e.preventDefault(), { passive: false 
   });
 });
 
+/* ============ 弹窗 ============ */
 function openModal(slot) {
   state.modalTarget = slot || null;
   const input = $('#linkInput');
@@ -1140,6 +1298,7 @@ $('#pasteLink').onclick = async () => {
 $('#cancelModal').onclick = closeModal;
 $('#modalMask').onclick = e => { if (e.target === $('#modalMask')) closeModal(); };
 
+/* ============ 布局面板 ============ */
 function renderPanel() {
   const grid = $('#lpGrid');
   grid.innerHTML = '';
@@ -1183,6 +1342,7 @@ document.querySelectorAll('#segNum button').forEach(b => {
 $('#lpClose').onclick = closeLayout;
 $('#layoutMask').onclick = e => { if (e.target === $('#layoutMask')) closeLayout(); };
 
+/* ============ 底部工具栏 ============ */
 function pickCloseTarget() {
   const active = state.slots.find(s => s.el.classList.contains('active') && s.media);
   if (active) return active;
@@ -1252,6 +1412,7 @@ function reloadSlot(slot) {
   toast('已刷新这一路');
 }
 
+/* ============ 保存 / 恢复 ============ */
 function saveSession() {
   const items = state.slots.map((s, i) => ({
     index: i,
@@ -1318,6 +1479,7 @@ function clearSession() {
 $('#bSave').onclick = saveSession;
 $('#bClear').onclick = clearSession;
 
+/* ============ 外部推送 ============ */
 function firstEmptySlot() {
   return state.slots.find(s => !s.media && s.el.style.display !== 'none') || null;
 }
@@ -1390,6 +1552,8 @@ function handleUrlParams() {
   } catch (e) {}
 }
 
+/* ============ 初始化 ============ */
+loadTheme();
 applyPreset(PRESETS[0]);
 refreshGlobalMuteIcon();
 refreshCloseBtn();
