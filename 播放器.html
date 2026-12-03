@@ -21,6 +21,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden;touch-action:manipulation;}
 
+/* 原有普通分屏布局样式 */
 .stage{display:grid;height:100%;padding:var(--gap) var(--gap) 84px;gap:var(--gap)}
 .slot{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);min-height:0;min-width:0;overflow:hidden;position:relative;}
 .slot.fs{position:fixed;inset:0;z-index:70;width:100%;height:100%;border:none;background:#000}
@@ -232,7 +233,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 }
 .ms-bottom-actions button.primary { background: var(--accent); color: #fff; }
 
-/* 主次播放布局 */
+/* ================= 主次播放专属布局 ================= */
 #stage.main-list-mode {
   display: flex; flex-direction: column; 
   padding: 0; padding-bottom: 84px; 
@@ -249,6 +250,11 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   border: none; 
   border-radius: 0; 
 }
+/* 主窗口视频不使用 cover，保留完整画面 */
+.main-area .slot .screen video {
+  object-fit: contain; 
+}
+
 .list-area {
   display: flex; 
   gap: 4px; 
@@ -279,6 +285,11 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .list-area.layout-horizontal.size-compact .slot { width: 100px; height: 65px; }
 .list-area.layout-horizontal.size-standard .slot { width: 130px; height: 85px; }
 .list-area.layout-horizontal.size-large .slot { width: 160px; height: 105px; }
+
+/* 🔥 核心修复：强制小窗视频铺满，彻底消除竖屏黑边 🔥 */
+.list-area .slot .screen video { 
+  object-fit: cover !important; 
+}
 
 /* 小窗内部隐藏多余控件 */
 .list-area .slot .tool-row, .list-area .slot .title-bar, .list-area .slot .center-ctrl { display: none !important; }
@@ -494,8 +505,8 @@ const CONFIG = {
   LONG_PRESS_MS: 500,
   VOL_LONG_MS: 500,
   MORE_AUTO_CLOSE_MS: 5000,
-  SAVE_KEY: 'splitPlayerSave_v7',
-  SAVE_VERSION: 7,
+  SAVE_KEY: 'splitPlayerSave_v8',
+  SAVE_VERSION: 8,
   CUSTOM_KEY: 'splitPlayerCustom_v2',
   THEME_KEY: 'splitPlayerTheme_v3',
   MAINLIST_KEY: 'splitPlayerMainList_v1',
@@ -1741,8 +1752,13 @@ $('#msAudioFollow').onclick = () => {
 };
 $('#msAddVideo').onclick = () => {
   $('#msMask').classList.remove('show');
-  const empty = state.slots.find(s => !s.media);
-  openModal(empty || state.slots[0]);
+  // 彻底修复：如果没有空闲槽位，自动动态扩充
+  let empty = state.slots.find(s => !s.media);
+  if (!empty) {
+    empty = new Slot(state.slots.length);
+    state.slots.push(empty);
+  }
+  openModal(empty);
 };
 $('#msExitMain').onclick = () => {
   exitMainList();
@@ -1864,18 +1880,16 @@ $('#fileInput').onchange = e => {
   if (files.length === 1) {
     if (state.modalTarget) state.modalTarget.load({ file: files[0] });
   } else {
-    // 批量加载：按顺序依次填满空闲槽位
-    let emptySlots = state.slots.filter(s => !s.media);
+    // 批量加载：按顺序依次填满空闲槽位，如果没有空闲槽位则自动创建
     let added = 0;
     for (const file of files) {
-      if (emptySlots.length > 0) {
-        const target = emptySlots.shift();
-        target.load({ file });
-        added++;
-      } else {
-        toast('没有更多空闲窗口了，只加载了前 ' + added + ' 个文件');
-        break;
+      let target = state.slots.find(s => !s.media);
+      if (!target) {
+        target = new Slot(state.slots.length);
+        state.slots.push(target);
       }
+      target.load({ file });
+      added++;
     }
     if (added > 0) toast('已成功添加 ' + added + ' 个视频');
   }
@@ -1974,8 +1988,12 @@ function pickCloseTarget() {
 }
 
 $('#bAdd').onclick = () => {
-  // 找到一个空闲槽位，或者全局找一个
-  const empty = state.slots.find(s => !s.media && s.el.style.display !== 'none') || state.slots.find(s => !s.media);
+  // 彻底修复：如果没有空闲槽位，自动动态扩充
+  let empty = state.slots.find(s => !s.media && s.el.style.display !== 'none') || state.slots.find(s => !s.media);
+  if (!empty) {
+    empty = new Slot(state.slots.length);
+    state.slots.push(empty);
+  }
   openModal(empty || state.lastSlot || state.slots[0]);
 };
 $('#bClose').onclick = () => {
@@ -2106,8 +2124,8 @@ function pushStream(url, title) {
   if (!safeUrl(url)) { toast('推送链接无效'); return; }
   let target = firstEmptySlot();
   if (!target) {
-    const vis = state.slots.filter(s => s.el.style.display !== 'none');
-    target = vis[vis.length - 1];
+    target = new Slot(state.slots.length);
+    state.slots.push(target);
   }
   if (!target) { toast('没有可用的窗口'); return; }
   target.load({ url, title });
