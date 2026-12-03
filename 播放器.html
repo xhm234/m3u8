@@ -249,20 +249,21 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   border: none; 
   border-radius: 0; 
 }
-/* 主窗口保留留黑边，完整展示 */
+/* 主窗口视频充满并居中 */
 .main-area .slot .screen video {
   object-fit: contain; 
 }
 
 .list-area {
   display: flex; 
-  gap: 4px; 
+  gap: 6px; 
   padding: 6px; 
   background: #111; 
   overflow-x: auto; overflow-y: hidden;
   scrollbar-width: none; flex: none;
   align-items: center; /* 垂直居中 */
   border-top: 1px solid #222;
+  min-height: 66px; /* 给一个最低高度，防止空的时候塌陷 */
 }
 .list-area::-webkit-scrollbar { display: none; }
 
@@ -277,35 +278,25 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 #stage.main-list-mode.layout-horizontal .list-area.pos-left { order: -1; border-right: 1px solid #222; }
 #stage.main-list-mode.layout-horizontal .list-area.pos-right { order: 1; border-left: 1px solid #222; }
 
-/* 🔥 核心修复：候选小窗采用固定高度，宽度自适应。极度紧凑，主次分明 🔥 */
+/* 🔥 核心修复：候选小窗完全贴合视频比例，黑边不存在！ 🔥 */
 .list-area .slot { 
   flex: none; 
   border-radius: 6px; 
   border: 1px solid #333;
   position: relative;
   overflow: hidden;
-  height: 50px; /* 极其紧凑的高度 */
-  width: auto;
-  min-width: 40px;
-  max-width: 120px;
   background: #000;
-  transition: outline 0.1s;
+  /* 宽高由 JS 动态设置 */
 }
 
-/* 针对左右布局，高度稍微放大一点点，但依然比主屏小得多 */
-#stage.main-list-mode.layout-horizontal .list-area .slot {
-  height: 60px;
-}
-
-/* 🔥 关键：小窗视频彻底去掉黑边，完整或覆盖填满 */
+/* 视频铺满小窗 */
 .list-area .slot .screen {
-  width: 100%;
-  height: 100%;
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
 }
 .list-area .slot .screen video { 
-  width: 100%;
-  height: 100%;
-  object-fit: contain !important; /* 默认完整显示，配合 JS 设置的宽高比，呈现完美无黑边效果 */
+  width: 100%; height: 100%;
+  object-fit: cover !important; /* 强制铺满 */
 }
 
 /* 选中高亮 */
@@ -527,8 +518,8 @@ const CONFIG = {
   LONG_PRESS_MS: 500,
   VOL_LONG_MS: 500,
   MORE_AUTO_CLOSE_MS: 5000,
-  SAVE_KEY: 'splitPlayerSave_v12',
-  SAVE_VERSION: 12,
+  SAVE_KEY: 'splitPlayerSave_v13',
+  SAVE_VERSION: 13,
   CUSTOM_KEY: 'splitPlayerCustom_v2',
   THEME_KEY: 'splitPlayerTheme_v3',
   MAINLIST_KEY: 'splitPlayerMainList_v1',
@@ -1259,18 +1250,19 @@ class Slot {
         this.tDur.textContent = fmt(m.duration);
         this.progress.max = isFinite(m.duration) ? m.duration : 0;
         
-        // 🔥 动态计算小窗宽度：完美匹配视频的宽高比 🔥
+        // 🔥 根据视频原生长宽比计算小窗的精准尺寸，彻底消灭黑边 🔥
         if (m.videoWidth > 0 && m.videoHeight > 0) {
-          // 获取当前设定的高度 (横屏时为60px，竖屏时为50px)
           const isHoriz = state.mainList.active && window.innerWidth > window.innerHeight;
-          const h = isHoriz ? 60 : 50;
-          // 按比例算出宽度，避免留黑边
+          // 给一个小窗固定的基准高度
+          const h = isHoriz ? 60 : 50; 
+          // 严格按视频比例计算宽度
           let w = Math.round(h * (m.videoWidth / m.videoHeight));
+          // 限制最小宽度和最大宽度
           if (w < 40) w = 40;
-          if (w > 130) w = 130;
+          if (w > 140) w = 140;
           
-          // 直接写死小窗元素的宽度，彻底消除黑边
           this.el.style.width = w + 'px';
+          this.el.style.height = h + 'px';
         }
         
         if (state.mainList.active) layoutMainList();
@@ -1318,7 +1310,8 @@ class Slot {
     } else {
       this.placeholder.style.display = 'flex';
       this.audioCard.style.display = 'none';
-      this.el.style.width = ''; // 重置宽度，让其自然充满
+      this.el.style.width = ''; // 重置尺寸
+      this.el.style.height = '';
     }
     this.screen.classList.remove('rot90', 'rot180', 'rot270');
     if (this.rotation === 90) this.screen.classList.add('rot90');
@@ -1447,6 +1440,7 @@ class Slot {
     this.srcUrl = ''; this.name = ''; this.titleOverride = '';
     this.isAudio = false; this.rotation = 0; this.speedIdx = 1; this.fitCover = false; this.muted = true; this.volume = 1;
     this.el.style.width = '';
+    this.el.style.height = '';
     clearTimeout(this._clickTimer);
     clearTimeout(this._idleTimer);
     this._clickTimer = null;
@@ -1742,6 +1736,7 @@ function layoutMainList() {
         s.el.style.display = 'flex';
         s.el.style.gridRow = '';
         s.el.style.gridColumn = '';
+        // 这里保持之前的宽高，不要被覆盖，因为 _bindMediaEvents 里已经按视频比例算好了
         if (s === state.activeSlot) s.el.classList.add('active');
         else s.el.classList.remove('active');
       } else {
