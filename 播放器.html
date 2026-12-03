@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>分屏播放器 - 主次模式</title>
+<title>分屏播放器</title>
 <style>
 :root{
   --accent:#4da3ff;
@@ -21,7 +21,6 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden;touch-action:manipulation;}
 
-/* 原有普通分屏布局样式 */
 .stage{display:grid;height:100%;padding:var(--gap) var(--gap) 84px;gap:var(--gap)}
 .slot{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);min-height:0;min-width:0;overflow:hidden;position:relative;}
 .slot.fs{position:fixed;inset:0;z-index:70;width:100%;height:100%;border:none;background:#000}
@@ -250,11 +249,11 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   border: none; 
   border-radius: 0; 
 }
-/* 主窗口视频不使用 cover，保留完整画面 */
 .main-area .slot .screen video {
   object-fit: contain; 
 }
 
+/* 候选列表 */
 .list-area {
   display: flex; 
   gap: 6px; 
@@ -278,7 +277,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 #stage.main-list-mode.layout-horizontal .list-area.pos-left { order: -1; border-right: 1px solid #222; border-top: none; }
 #stage.main-list-mode.layout-horizontal .list-area.pos-right { order: 1; border-left: 1px solid #222; border-top: none; }
 
-/* 🔥 核心：小窗尺寸自适应逻辑 */
+/* 🔥 小窗尺寸自适应逻辑 🔥 */
 .list-area .slot { 
   flex: none; 
   border-radius: 8px; 
@@ -287,30 +286,28 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   overflow: hidden;
 }
 
-/* 紧凑模式 (竖屏框会变高) */
+/* 横屏比例（默认，若不加 is-portrait） */
 .list-area.size-compact .slot { width: 90px; height: 56px; }
-.list-area.size-compact .slot.is-portrait { width: 64px; height: 80px; }
-
-/* 标准模式 */
 .list-area.size-standard .slot { width: 120px; height: 75px; }
-.list-area.size-standard .slot.is-portrait { width: 80px; height: 106px; }
-
-/* 大画面模式 */
 .list-area.size-large .slot { width: 150px; height: 95px; }
-.list-area.size-large .slot.is-portrait { width: 100px; height: 133px; }
+
+/* 🔥 关键修复：针对竖屏视频，使用长条形框，保证能看到上下 🔥 */
+.list-area.size-compact .slot.is-portrait { width: 60px; height: 90px; }
+.list-area.size-standard .slot.is-portrait { width: 80px; height: 120px; }
+.list-area.size-large .slot.is-portrait { width: 100px; height: 150px; }
 
 /* 左右布局下的尺寸 */
 .list-area.layout-horizontal.size-compact .slot { width: 100px; height: 65px; }
-.list-area.layout-horizontal.size-compact .slot.is-portrait { width: 70px; height: 93px; }
 .list-area.layout-horizontal.size-standard .slot { width: 130px; height: 85px; }
-.list-area.layout-horizontal.size-standard .slot.is-portrait { width: 90px; height: 120px; }
 .list-area.layout-horizontal.size-large .slot { width: 160px; height: 105px; }
-.list-area.layout-horizontal.size-large .slot.is-portrait { width: 110px; height: 146px; }
 
-/* 🔥 小窗视频使用 contain，背景纯黑，完美完整展示画面 🔥 */
+.list-area.layout-horizontal.size-compact .slot.is-portrait { width: 80px; height: 120px; }
+.list-area.layout-horizontal.size-standard .slot.is-portrait { width: 100px; height: 150px; }
+.list-area.layout-horizontal.size-large .slot.is-portrait { width: 120px; height: 180px; }
+
+/* 🔥 核心：小窗视频铺满，消除黑边 🔥 */
 .list-area .slot .screen video { 
-  object-fit: contain !important; 
-  background: #000;
+  object-fit: cover !important; 
 }
 
 /* 小窗内部隐藏多余控件 */
@@ -436,7 +433,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
     <h2>主次播放设置 <button class="ms-close" id="msClose">×</button></h2>
     
     <div class="ms-group">
-      <label>竖屏候选列表位置</label>
+      <label>手机竖屏时的列表位置</label>
       <div class="ms-btn-row" id="msPortraitPos">
         <button data-val="top">上</button>
         <button data-val="bottom" class="on">下</button>
@@ -446,7 +443,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
     </div>
     
     <div class="ms-group">
-      <label>横屏候选列表位置</label>
+      <label>手机横屏时的列表位置</label>
       <div class="ms-btn-row" id="msLandscapePos">
         <button data-val="top">上</button>
         <button data-val="bottom" class="on">下</button>
@@ -527,8 +524,8 @@ const CONFIG = {
   LONG_PRESS_MS: 500,
   VOL_LONG_MS: 500,
   MORE_AUTO_CLOSE_MS: 5000,
-  SAVE_KEY: 'splitPlayerSave_v9',
-  SAVE_VERSION: 9,
+  SAVE_KEY: 'splitPlayerSave_v10',
+  SAVE_VERSION: 10,
   CUSTOM_KEY: 'splitPlayerCustom_v2',
   THEME_KEY: 'splitPlayerTheme_v3',
   MAINLIST_KEY: 'splitPlayerMainList_v1',
@@ -569,8 +566,8 @@ const state = {
   mainList: {
     active: false,
     mainIndex: 0,
-    portraitPos: 'bottom',
-    landscapePos: 'bottom',
+    portraitPos: 'bottom', // 手机竖屏时的位置
+    landscapePos: 'bottom', // 手机横屏时的位置
     size: 'compact',
     showProgress: true,
     audioFollow: true
@@ -1259,7 +1256,7 @@ class Slot {
         this.tDur.textContent = fmt(m.duration);
         this.progress.max = isFinite(m.duration) ? m.duration : 0;
         
-        // 🔥 自动检测横竖屏，打上 is-portrait 标签
+        // 自动检测视频画面横竖屏，打上 is-portrait 标签
         if (m.videoWidth > 0 && m.videoHeight > 0) {
           if (m.videoHeight > m.videoWidth) {
             this.el.classList.add('is-portrait');
@@ -1684,6 +1681,11 @@ function exitMainList(apply = true) {
   }
 }
 
+// 监听手机屏幕旋转
+window.addEventListener('resize', () => {
+  if (state.mainList.active) layoutMainList();
+});
+
 function layoutMainList() {
   const ms = state.mainList;
   if (!ms.active) return;
@@ -1708,12 +1710,9 @@ function layoutMainList() {
     mainSlot.el.style.gridColumn = '';
   }
 
-  let isPortrait = true;
-  if (mainSlot && mainSlot.media && mainSlot.media.videoWidth) {
-    isPortrait = mainSlot.media.videoHeight >= mainSlot.media.videoWidth;
-  }
-
-  let pos = isPortrait ? ms.portraitPos : ms.landscapePos;
+  // 🔥 重点修复：根据手机屏幕横竖屏判断位置 🔥
+  const isPhonePortrait = window.innerHeight >= window.innerWidth;
+  let pos = isPhonePortrait ? ms.portraitPos : ms.landscapePos;
   const isVerticalLayout = (pos === 'top' || pos === 'bottom');
   
   if (isVerticalLayout) {
@@ -1734,7 +1733,7 @@ function layoutMainList() {
         s.el.style.display = 'flex';
         s.el.style.gridRow = '';
         s.el.style.gridColumn = '';
-        // 注意：为了保持已检测到的比例类，不重置 el.className，只调整尺寸类
+        // 保留 is-portrait 类以支持不同尺寸
         let cls = `slot size-${ms.size}`;
         if (s.el.classList.contains('is-portrait')) cls += ' is-portrait';
         if (s === state.activeSlot) cls += ' active';
