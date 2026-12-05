@@ -33,10 +33,12 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
 .slot.idle .tool-row,.slot.idle .center-ctrl,.slot.idle .progress-row{display:none!important}
 .tool-row .spacer{flex:1;}
 
-.icon-btn{background:none;border:none;color:var(--text);font-size:14px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;}
+.icon-btn{background:none;border:none;color:var(--text);font-size:14px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;position:relative;}
 .icon-btn svg{width:18px;height:18px;fill:currentColor;}
 .icon-btn.on{color:var(--accent)}
 .icon-btn.off{color:#666}
+.mode-dot{position:absolute;bottom:2px;right:2px;width:7px;height:7px;border-radius:50%;background:var(--accent);display:none;box-shadow:0 0 0 1.5px var(--panel);}
+.icon-btn.on .mode-dot{display:block;}
 
 .screen{position:relative;flex:1;min-height:0;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:manipulation;}
 .screen video{width:100%;height:100%;object-fit:contain;background:#000;-webkit-user-select:none;user-select:none;}
@@ -58,19 +60,18 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
 .center-ctrl .main-play{width:56px;height:56px;background:rgba(0,0,0,.45)}
 
 .vol-popup{
-  position:absolute;left:30px;top:34px;z-index:40;display:none;
-  background:var(--panel);border-radius:14px;padding:10px 8px;
+  position:absolute;left:8px;top:40px;z-index:40;display:none;
+  background:var(--panel);border-radius:14px;padding:10px 12px;
   box-shadow:0 6px 24px rgba(0,0,0,.6);border:1px solid var(--border);
 }
 .vol-popup.show{display:block;}
-.vp-wrap{position:relative;width:24px;height:120px;}
+.vp-wrap{position:relative;width:120px;height:24px;}
 .vp-wrap input{
-  position:absolute;left:50%;top:50%;
-  width:120px;height:24px;margin-left:-60px;margin-top:-12px;
-  transform:rotate(-90deg);transform-origin:center;
+  position:absolute;left:0;top:50%;
+  width:120px;height:24px;margin-top:-12px;
 }
-.vp-wrap input::-webkit-slider-thumb{width:14px;height:14px;margin-top:-5px;}
-.vp-wrap input::-moz-range-thumb{width:14px;height:14px;}
+.vp-wrap input::-webkit-slider-thumb{width:16px;height:16px;margin-top:0;}
+.vp-wrap input::-moz-range-thumb{width:16px;height:16px;}
 
 .placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#ccc;width:100%;height:100%;cursor:pointer;padding:0 12px;}
 .placeholder .plus{width:44px;height:44px;border-radius:50%;background:var(--text);color:#000;font-size:24px;display:flex;align-items:center;justify-content:center;}
@@ -91,13 +92,19 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
 .bottom-bar{
   position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:60;
-  display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--panel);border-radius:999px;
-  width:max-content;max-width:220px;
+  display:flex;align-items:center;gap:14px;padding:8px 12px;background:var(--panel);border-radius:999px;
+  width:max-content;max-width:272px;
   overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  touch-action:pan-x pan-y;cursor:grab;user-select:none;-webkit-user-select:none;transition:opacity .3s;
 }
+.bottom-bar.dragging{cursor:grabbing}
 .bottom-bar::-webkit-scrollbar{display:none}
-.bottom-bar .icon-btn{color:var(--text);flex:none}
+.bottom-bar .icon-btn{color:var(--text);flex:none;width:38px;height:38px}
+.bottom-bar .icon-btn svg{width:22px;height:22px}
 .bottom-bar .icon-btn.off{color:#666}
+#bAdd svg{width:18px;height:18px}
+.bottom-bar.idle{opacity:.18}
+.bottom-bar.idle:hover,.bottom-bar.idle:focus{opacity:1}
 
 .modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:none;align-items:flex-end;justify-content:center}
 .modal-mask.show{display:flex}
@@ -105,6 +112,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .modal h3{font-size:16px;margin-bottom:14px}
 .modal .opt{width:100%;padding:14px;background:var(--panel-2);color:var(--text);border:none;border-radius:var(--radius);font-size:15px;margin-bottom:10px;text-align:left;cursor:pointer}
 .modal input.link-input{width:100%;padding:12px;border-radius:var(--radius);border:1px solid #444;background:#000;color:var(--text);font-size:14px;margin-bottom:10px}
+.modal textarea.link-input{display:block;width:100%;box-sizing:border-box;padding:12px;border-radius:var(--radius);border:1px solid #444;background:#000;color:var(--text);font-size:14px;line-height:1.45;margin-bottom:10px;resize:none;overflow-y:auto;min-height:46px;max-height:132px;font-family:inherit;-webkit-appearance:none}
 .modal .row{display:flex;gap:10px;margin-bottom:10px}
 .modal .row .opt{margin-bottom:0;flex:1;text-align:center}
 .modal .row.cancel-row{margin-bottom:0;margin-top:12px}
@@ -190,11 +198,135 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 }
 .theme-close-row{margin-top:18px;}
 .theme-close-row button{width:100%;padding:14px;background:var(--panel-2);border:none;border-radius:var(--radius);color:var(--text);font-size:15px;cursor:pointer;}
+
+/* ==================== 主次播放模式（复刻蓝本 standalone 交互） ==================== */
+#mmRoot{position:fixed;inset:0;z-index:55;background:#000;display:none;flex-direction:column}
+#mmRoot.show{display:flex}
+#mmStage{flex:1;display:flex;min-height:0;min-width:0;gap:5px;padding:5px}
+
+/* 主画面 */
+#mmMainWrap{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;background:#000;position:relative}
+/* 迁入主窗的四路槽位填满 */
+#mmMainWrap .slot{width:100%;height:100%;display:flex;min-height:0;min-width:0;border:none}
+
+/* 候选列表 */
+#mmList{display:flex;gap:0;padding:0;overflow:auto;scrollbar-width:none;background:#000}
+#mmList::-webkit-scrollbar{display:none}
+#mmStage.por-right{flex-direction:row}
+#mmStage.por-right #mmList{flex-direction:column;overflow-y:auto;overflow-x:hidden}
+#mmStage.por-left{flex-direction:row-reverse}
+#mmStage.por-left #mmList{flex-direction:column;overflow-y:auto;overflow-x:hidden}
+#mmStage.por-top{flex-direction:column-reverse}
+#mmStage.por-top #mmList{width:100%;flex-direction:row;overflow-x:auto}
+#mmStage.por-bottom{flex-direction:column}
+#mmStage.por-bottom #mmList{width:100%;flex-direction:row;overflow-x:auto}
+#mmStage.lan-bottom{flex-direction:column}
+#mmStage.lan-bottom #mmList{flex-direction:row;overflow-x:auto}
+#mmStage.lan-top{flex-direction:column-reverse}
+#mmStage.lan-top #mmList{flex-direction:row;overflow-x:auto}
+#mmStage.lan-left{flex-direction:row}
+#mmStage.lan-left #mmList{height:100%;flex-direction:column;overflow-y:auto}
+#mmStage.lan-right{flex-direction:row-reverse}
+#mmStage.lan-right #mmList{height:100%;flex-direction:column;overflow-y:auto}
+
+/* 竖列宽 / 横排高（标准档） */
+#mmStage.por-right #mmList,#mmStage.por-left #mmList,#mmStage.lan-left #mmList,#mmStage.lan-right #mmList{width:74px}
+#mmStage.por-top #mmList,#mmStage.por-bottom #mmList,#mmStage.lan-top #mmList,#mmStage.lan-bottom #mmList{height:74px}
+#mmStage.size-compact.por-right #mmList,#mmStage.size-compact.por-left #mmList,#mmStage.size-compact.lan-left #mmList,#mmStage.size-compact.lan-right #mmList{width:62px}
+#mmStage.size-compact.por-top #mmList,#mmStage.size-compact.por-bottom #mmList,#mmStage.size-compact.lan-top #mmList,#mmStage.size-compact.lan-bottom #mmList{height:60px}
+#mmStage.size-large.por-right #mmList,#mmStage.size-large.por-left #mmList,#mmStage.size-large.lan-left #mmList,#mmStage.size-large.lan-right #mmList{width:92px}
+#mmStage.size-large.por-top #mmList,#mmStage.size-large.por-bottom #mmList,#mmStage.size-large.lan-top #mmList,#mmStage.size-large.lan-bottom #mmList{height:90px}
+
+/* 候选卡片：跟随真实宽高比，黑边最小 */
+.mm-card{position:relative;flex-shrink:0;border-radius:10px;overflow:hidden;background:#1c1c1e;border:0;display:flex;align-items:center;justify-content:center;aspect-ratio:var(--ar,9/16);cursor:pointer}
+.mm-card.active{outline:3.5px solid #c98bff;outline-offset:-3px;z-index:3;box-shadow:0 0 22px rgba(176,108,255,.9),0 0 6px rgba(176,108,255,.8),inset 0 0 16px rgba(176,108,255,.45)}
+.mm-card.active .idx{color:#e3ccff;font-weight:700}
+.mm-card.editing{outline:2px solid #ff5050;outline-offset:-2px;z-index:3}
+#mmStage.por-right .mm-card,#mmStage.por-left .mm-card,#mmStage.lan-left .mm-card,#mmStage.lan-right .mm-card{width:100%;height:auto}
+#mmStage.por-top .mm-card,#mmStage.por-bottom .mm-card,#mmStage.lan-top .mm-card,#mmStage.lan-bottom .mm-card{height:100%;width:auto}
+.mm-card video{width:100%;height:100%;object-fit:cover;playsinline;background:#000;border-radius:6px}
+.mm-card .idx,.mm-card .track{z-index:2}
+.mm-card .idx{position:absolute;top:6px;right:8px;font-size:11px;line-height:1.15;color:#fff;text-align:right;text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none}
+.mm-card .del{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:rgba(255,64,64,.92);color:#fff;font-size:15px;line-height:1;display:none;align-items:center;justify-content:center;z-index:4;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.mm-card.editing .del{display:flex}
+.mm-card .track{position:absolute;left:0;right:0;bottom:0;height:14px;display:flex;align-items:center;cursor:pointer;touch-action:none}
+.mm-card .track .fill{position:absolute;left:0;bottom:0;height:3px;width:0;background:#fff;opacity:.9}
+.mm-card .track .thumb{position:absolute;bottom:-3px;width:11px;height:11px;border-radius:50%;background:#fff;transform:translateX(-50%);opacity:0}
+.mm-card .track:active .thumb{opacity:1}
+
+/* 主次设置弹窗 */
+#mmMask{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:80;display:none;align-items:center;justify-content:center;padding:24px}
+#mmMask.show{display:flex}
+.mm-sheet{width:100%;max-width:380px;background:#2b2b33;border-radius:22px;padding:22px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.mm-sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.mm-sheet-head h2{font-size:19px;font-weight:600;color:#fff}
+.mm-close-x{width:32px;height:32px;border-radius:50%;background:#44444e;display:flex;align-items:center;justify-content:center;font-size:16px;color:#ddd}
+.mm-group{margin-bottom:18px}
+.mm-group-label{font-size:15px;color:#e8e8ec;margin-bottom:10px}
+.mm-segment{display:flex;background:#3a3a44;border-radius:14px;padding:4px;gap:4px}
+.mm-segment button{flex:1;padding:9px 0;border-radius:10px;font-size:14px;color:#cfcfd6;white-space:nowrap}
+.mm-segment button.on{background:#5a5a68;color:#fff;font-weight:500}
+.mm-switch-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0}
+.mm-switch-row .mm-lab{font-size:15px;color:#eee}
+.mm-ios{position:relative;width:50px;height:30px;border-radius:30px;background:#484850;transition:background .2s}
+.mm-ios::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.mm-ios.on{background:#39d353}
+.mm-ios.on::after{transform:translateX(20px)}
+.mm-range{width:100%;height:30px;background:none;accent-color:var(--accent);}
+.mm-sheet-actions{display:flex;gap:12px;margin-top:22px}
+.mm-sheet-actions button{flex:1;padding:15px 0;border-radius:14px;background:#3a3a44;font-size:16px;font-weight:500;color:#fff}
+.mm-sheet-actions .danger{color:#ff9a9a}
 </style>
 </head>
 <body>
 
 <div class="stage" id="stage"></div>
+
+<!-- ============ 主次播放模式 ============ -->
+<div id="mmRoot">
+  <div id="mmStage" class="por-right">
+    <div id="mmMainWrap"></div>
+    <div id="mmList"></div>
+  </div>
+</div>
+
+<div id="mmMask">
+  <div class="mm-sheet">
+    <div class="mm-sheet-head"><h2>主次播放设置</h2><button class="mm-close-x" id="mmSheetClose">✕</button></div>
+    <div class="mm-group">
+      <div class="mm-group-label">竖屏候选列表位置</div>
+      <div class="mm-segment" data-kind="por">
+        <button data-v="top">上</button><button data-v="bottom">下</button><button data-v="left">左</button><button data-v="right" class="on">右</button>
+      </div>
+    </div>
+    <div class="mm-group">
+      <div class="mm-group-label">横屏候选列表位置</div>
+      <div class="mm-segment" data-kind="lan">
+        <button data-v="top">上</button><button data-v="bottom" class="on">下</button><button data-v="left">左</button><button data-v="right">右</button>
+      </div>
+    </div>
+    <div class="mm-group">
+      <div class="mm-group-label">候选视频大小</div>
+      <div class="mm-segment" data-kind="size">
+        <button data-v="compact">紧凑</button><button data-v="standard" class="on">标准</button><button data-v="large">大画面</button>
+      </div>
+    </div>
+    <div class="mm-group">
+      <div class="mm-switch-row"><span class="mm-lab">显示小视频进度条</span><div class="mm-ios on" id="mmSwProgress"></div></div>
+      <div class="mm-switch-row"><span class="mm-lab">声音跟随主画面</span><div class="mm-ios on" id="mmSwAudio"></div></div>
+      <div class="mm-switch-row"><span class="mm-lab">循环播放</span><div class="mm-ios on" id="mmSwLoop"></div></div>
+    </div>
+    <div class="mm-group">
+      <div class="mm-switch-row"><span class="mm-lab">候选自动滚动</span><div class="mm-ios" id="mmSwScroll"></div></div>
+      <div class="mm-group-label" style="margin-top:10px">滚动速度：<span id="mmScrollLabel">3</span> 级</div>
+      <input type="range" id="mmScrollSpeed" min="1" max="5" step="1" value="3" class="mm-range">
+    </div>
+    <div class="mm-sheet-actions">
+      <button id="mmBtnAdd">添加视频</button>
+      <button class="danger" id="mmBtnClose">关闭主次播放</button>
+    </div>
+  </div>
+</div>
 
 <div class="bottom-bar" id="bottomBar">
   <button class="icon-btn" id="bPlay" title="全部播放">
@@ -207,12 +339,16 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   <button class="icon-btn" id="bAdd" title="添加">
     <svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>
   </button>
+  <button class="icon-btn" id="bMode" title="主次播放">
+    <svg viewBox="0 0 24 24"><path d="M3 5h18v10H3V5zm0 12h11v2H3v-2zm13 0h5v2h-5v-2z"/></svg>
+    <span class="mode-dot"></span>
+  </button>
   <button class="icon-btn" id="bLayout" title="布局">
     <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>
   </button>
 
-  <button class="icon-btn" id="bClose" title="关闭当前">
-    <svg viewBox="0 0 24 24"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6 6.4 5z"/></svg>
+  <button class="icon-btn" id="bClose" title="删除当前路">
+    <svg viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H5V5h14v14zM7.41 6L6 7.41 10.59 12 6 16.59 7.41 18 12 13.41 16.59 18 18 16.59 13.41 12 18 7.41 16.59 6 12 10.59z"/></svg>
   </button>
   <button class="icon-btn" id="bSave" title="保存">
     <svg viewBox="0 0 24 24"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H7V5h8v4z"/></svg>
@@ -232,7 +368,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   <div class="modal">
     <h3>导入到这一路</h3>
     <button class="opt" id="pickFile">📁 选择本地文件（MP3 / MP4 / m3u8）</button>
-    <input type="text" class="link-input" id="linkInput" placeholder="粘贴网络链接：mp3 / mp4 / m3u8">
+    <textarea class="link-input" id="linkInput" rows="1" placeholder="粘贴网络链接，可多行（mp3 / mp4 / m3u8）"></textarea>
     <div class="row">
       <button class="opt" id="pasteLink">📋 粘贴并加载</button>
       <button class="opt" id="confirmLink">加载链接</button>
@@ -302,7 +438,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
       <div class="slider-thumb" id="bgHueThumb"></div>
     </div>
     <div class="slider-block" id="bgLigTrack">
-      <input type="range" id="bgLig" min="0" max="20" step="1" value="0">
+      <input type="range" id="bgLig" min="0" max="30" step="1" value="0">
       <div class="slider-thumb" id="bgLigThumb"></div>
     </div>
 
@@ -323,7 +459,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   </div>
 </div>
 
-<input type="file" id="fileInput" accept="video/*,audio/*,.m3u8,.mp3,.mp4" hidden>
+<input type="file" id="fileInput" accept="video/*,audio/*,.m3u8,.mp3,.mp4" multiple hidden>
 <div class="toast" id="toast"></div>
 
 <script src="https://fastly.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
@@ -361,6 +497,7 @@ const ICON = {
   add: '<svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>',
   pip: '<svg viewBox="0 0 24 24"><path d="M19 11h-8v6h8v-6zm4 8V4.98A2 2 0 0 0 21 3H3a2 2 0 0 0-2 1.98V19a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2zm-2 .02H3V4.97h18v14.05z"/></svg>',
   snap: '<svg viewBox="0 0 24 24"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>',
 };
 
 const state = {
@@ -424,7 +561,7 @@ function resolveTitle(titleOverride, name, srcUrl) {
 }
 
 /* ============ 主题（色相 + 明度 滑块拾取） ============ */
-function bgCss(h, l) { return `hsl(${h}, 12%, ${l}%)`; }
+function bgCss(h, l) { return `hsl(${h}, 45%, ${l}%)`; }
 function accentCss(h, l) { return `hsl(${h}, 100%, ${l}%)`; }
 
 function positionThumb(el, val, min, max) {
@@ -436,17 +573,17 @@ function applyThemeUI() {
   const t = state.theme;
   const root = document.documentElement.style;
   root.setProperty('--bg', bgCss(t.bgH, t.bgL));
-  root.setProperty('--panel', bgCss(t.bgH, Math.min(26, t.bgL + 6)));
-  root.setProperty('--panel-2', bgCss(t.bgH, Math.min(30, t.bgL + 12)));
-  root.setProperty('--panel-3', bgCss(t.bgH, Math.min(34, t.bgL + 16)));
+  root.setProperty('--panel', bgCss(t.bgH, Math.min(34, t.bgL + 6)));
+  root.setProperty('--panel-2', bgCss(t.bgH, Math.min(38, t.bgL + 12)));
+  root.setProperty('--panel-3', bgCss(t.bgH, Math.min(42, t.bgL + 16)));
   root.setProperty('--accent', accentCss(t.acH, t.acL));
 
   $('#bgHue').value = t.bgH;
   $('#bgLig').value = t.bgL;
   positionThumb($('#bgHueThumb'), t.bgH, 0, 360);
-  positionThumb($('#bgLigThumb'), t.bgL, 0, 20);
+  positionThumb($('#bgLigThumb'), t.bgL, 0, 30);
   $('#bgLigTrack').style.background =
-    `linear-gradient(to right, ${bgCss(t.bgH, 0)}, ${bgCss(t.bgH, 20)})`;
+    `linear-gradient(to right, ${bgCss(t.bgH, 0)}, ${bgCss(t.bgH, 30)})`;
   $('#bgHueThumb').style.background = bgCss(t.bgH, Math.max(20, t.bgL));
 
   $('#acHue').value = t.acH;
@@ -693,7 +830,10 @@ $('#cpReset').onclick = () => updateCustomGridSize();
 $('#cpApply').onclick = applyCustomLayout;
 
 /* ============ 音频 / 静音 ============ */
+/* 主次模式激活时，网格槽位一律静音；主次自己的槽位走独立音量逻辑 */
+let mmAudioActive = false;
 function computeMute(s) {
+  if (mmAudioActive && !s.isMmSlot) return true;
   if (state.soloSlot) return s !== state.soloSlot;
   return state.globalMuted || s.muted;
 }
@@ -707,9 +847,16 @@ function refreshGlobalMuteIcon() {
 }
 function syncAudio(s) {
   if (s.media) {
-    const m = computeMute(s);
-    s.media.muted = m;
-    s.media.volume = m ? 0 : Math.max(0, Math.min(1, s.volume));
+    if (s.isMmSlot) {
+      /* 主次槽位：只有主窗出声，其余静音；不受网格全局静音/独享影响 */
+      const audible = !!s.__isMain && !s.muted && s.volume > 0;
+      s.media.muted = !audible;
+      s.media.volume = audible ? Math.max(0, Math.min(1, s.volume)) : 0;
+    } else {
+      const m = computeMute(s);
+      s.media.muted = m;
+      s.media.volume = m ? 0 : Math.max(0, Math.min(1, s.volume));
+    }
   }
   if (s._updateMuteUI) s._updateMuteUI();
 }
@@ -747,15 +894,28 @@ function refreshCloseBtn() {
 let wakeLock = null;
 let wakeTimer = null;
 let wakeWarned = false;
+/* 主次模式自己判断是否在播放，网格侧不可见 */
+let mmPlayingHook = null;
+function anyPlaying() {
+  if (state.slots.some(s => s.media && !s.media.paused && !s.media.ended)) return true;
+  try { if (mmPlayingHook && mmPlayingHook()) return true; } catch (e) {}
+  /* 兜底：主次槽位不在 state.slots 里，直接看页面上是否有视频在播 */
+  const dom = document.querySelectorAll('video');
+  for (let i = 0; i < dom.length; i++) {
+    const v = dom[i];
+    if (!v.paused && !v.ended && v.readyState >= 2) return true;
+  }
+  return false;
+}
 async function refreshWakeLock() {
   if (!('wakeLock' in navigator)) {
-    if (!wakeWarned && state.slots.some(s => s.media && !s.media.paused)) {
+    if (!wakeWarned && anyPlaying()) {
       wakeWarned = true;
       toast('当前浏览器不支持保持常亮，请在系统设置关闭自动锁定');
     }
     return;
   }
-  const playing = state.slots.some(s => s.media && !s.media.paused && !s.media.ended);
+  const playing = anyPlaying();
   if (playing) {
     if (!wakeLock) {
       try {
@@ -775,6 +935,11 @@ async function refreshWakeLock() {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') refreshWakeLock();
 });
+/* 一有播放就重新申请常亮，覆盖主次模式切换、切候选等场景 */
+document.addEventListener('play', () => refreshWakeLock(), true);
+document.addEventListener('playing', () => refreshWakeLock(), true);
+/* 兜底：定时重试，防止系统或切后台后锁被静默释放 */
+setInterval(() => { if (anyPlaying() && !wakeLock) refreshWakeLock(); }, 8000);
 
 /* ============ 更多：图标按钮面板 (含 5 秒自动关闭) ============ */
 let moreTimer = null;
@@ -799,6 +964,7 @@ function openMore(slot) {
     { icon: ICON.pip, label: '画中画', cb: () => { slot.togglePip(); closeMore(); } },
     { icon: ICON.refresh, label: '刷新', cb: () => { reloadSlot(slot); closeMore(); } },
     { icon: ICON.add, label: '替换', cb: () => { openModal(slot); closeMore(); } },
+    { icon: ICON.trash, label: '清空此路', cb: () => { slot.close(); closeMore(); toast('已清空此路'); } },
   ];
 
   items.forEach(it => {
@@ -836,7 +1002,7 @@ $('#moreMask').onclick = e => { if (e.target === $('#moreMask')) closeMore(); };
 /* ============ Slot ============ */
 const SLOT_TPL = `
 <div class="tool-row">
-  <button class="icon-btn act-mute" title="短按静音 / 长按调音量">${ICON.volume}</button>
+  <button class="icon-btn act-mute" title="点按调节音量">${ICON.volume}</button>
   <div class="spacer"></div>
   <button class="icon-btn act-more" title="更多">${ICON.more}</button>
 </div>
@@ -926,35 +1092,17 @@ class Slot {
     this.el.querySelector('.act-fwd30').onclick = e => { e.stopPropagation(); activateSlot(this); this.seekBy(30); };
     this.moreBtn.onclick = e => { e.stopPropagation(); activateSlot(this); openMore(this); };
 
-    this.muteBtn.addEventListener('pointerdown', e => {
+    this.muteBtn.addEventListener('click', e => {
       e.preventDefault();
       e.stopPropagation();
       activateSlot(this);
-      this._muteLong = false;
-      clearTimeout(this._muteTimer);
-      this._muteTimer = setTimeout(() => {
-        this._muteLong = true;
-        this.toggleVolPopup(true);
-        if (navigator.vibrate) navigator.vibrate(10);
-      }, CONFIG.VOL_LONG_MS);
-    });
-    this.muteBtn.addEventListener('pointerup', e => {
-      e.stopPropagation();
-      clearTimeout(this._muteTimer);
-      if (!this._muteLong) this.setMuted(!this.muted);
-      this._muteLong = false;
-    });
-    this.muteBtn.addEventListener('pointercancel', () => {
-      clearTimeout(this._muteTimer);
-      this._muteLong = false;
-    });
-    this.muteBtn.addEventListener('pointerleave', () => {
-      clearTimeout(this._muteTimer);
+      this.toggleVolPopup();
     });
 
     this.volRange.oninput = () => {
       this.volume = Number(this.volRange.value);
       this.muted = this.volume <= 0;
+      if (this.volume > 0) state.globalMuted = false;
       if (state.soloSlot && state.soloSlot !== this) state.soloSlot = null;
       syncAllAudio();
       clearTimeout(this._idleTimer);
@@ -995,11 +1143,21 @@ class Slot {
     const pop = this.volPopup;
     if (!pop) return;
     if (show === undefined) show = !pop.classList.contains('show');
+    /* 3 秒内没有任何拖拽/点击操作就自动收起，不挡画面 */
+    const armHide = () => {
+      clearTimeout(this._volTimer);
+      this._volTimer = setTimeout(() => {
+        if (pop.classList.contains('show')) this.toggleVolPopup(false);
+      }, 3000);
+    };
     if (show) {
       this.volRange.value = this.volume;
       pop.classList.add('show');
       clearTimeout(this._idleTimer);
       this.el.classList.remove('idle');
+      armHide();
+      pop.onpointerdown = armHide;
+      pop.oninput = armHide;
       if (this._volDocHandler) {
         document.removeEventListener('pointerdown', this._volDocHandler, true);
         this._volDocHandler = null;
@@ -1012,6 +1170,8 @@ class Slot {
       }, 0);
     } else {
       pop.classList.remove('show');
+      clearTimeout(this._volTimer);
+      this._volTimer = null;
       if (this._volDocHandler) {
         document.removeEventListener('pointerdown', this._volDocHandler, true);
         this._volDocHandler = null;
@@ -1055,6 +1215,7 @@ class Slot {
           try { m.currentTime = startAt; } catch (e) {}
         }
         this._syncRate();
+        this.fitRotated();
         this.tDur.textContent = fmt(m.duration);
         this.progress.max = isFinite(m.duration) ? m.duration : 0;
       },
@@ -1213,10 +1374,8 @@ class Slot {
 
     const p = media.play();
     if (p && typeof p.then === 'function') {
-      p.then(() => syncAudio(this)).catch(() => {
-        syncAudio(this);
-        toast('浏览器限制，请再点一次播放');
-      });
+      /* 自动续播被浏览器策略拦下时不打扰用户：静默降级，等用户下次点播放 */
+      p.then(() => syncAudio(this)).catch(() => { syncAudio(this); });
     } else syncAudio(this);
 
     setTimeout(() => { if (this.media === media) this._syncRate(); }, 300);
@@ -1236,7 +1395,7 @@ class Slot {
 
   togglePlay() {
     if (!this.media) { openModal(this); return; }
-    if (this.media.paused) this.media.play().catch(() => toast('浏览器限制，请再点一次播放'));
+    if (this.media.paused) this.media.play().catch(() => {});
     else this.media.pause();
   }
 
@@ -1260,11 +1419,34 @@ class Slot {
     if (this.rotation === 90) this.screen.classList.add('rot90');
     else if (this.rotation === 180) this.screen.classList.add('rot180');
     else if (this.rotation === 270) this.screen.classList.add('rot270');
+    this.fitRotated();
+    requestAnimationFrame(() => this.fitRotated());
+  }
+
+  /* 旋转 90/270 后保持原比例，在可用区域内等比最大化填充，消除大片留白 */
+  fitRotated() {
+    if (!this.media) return;
+    const m = this.media;
+    if (this.fitCover || this.rotation === 0 || this.rotation === 180) {
+      m.style.width = ''; m.style.height = ''; return;
+    }
+    const vw = m.videoWidth, vh = m.videoHeight;
+    if (!vw || !vh) return;
+    const box = this.screen.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const visRatio = vh / vw; /* 旋转后视觉宽/高 = 原高/原宽 */
+    let visW, visH;
+    if (box.width / box.height > visRatio) { visH = box.height; visW = box.height * visRatio; }
+    else { visW = box.width; visH = box.width / visRatio; }
+    /* 旋转 90/270 后视觉宽高互换：layout 宽=视觉高，layout 高=视觉宽 */
+    m.style.width = visH + 'px';
+    m.style.height = visW + 'px';
   }
 
   toggleFit() {
     this.fitCover = !this.fitCover;
     this.screen.classList.toggle('cover', this.fitCover);
+    this.fitRotated();
     toast(this.fitCover ? '铺满画面（可能裁切）' : '完整显示（留黑边）');
   }
 
@@ -1498,7 +1680,25 @@ function openModal(slot) {
   state.modalTarget = slot || null;
   const input = $('#linkInput');
   input.value = slot && slot.srcUrl ? slot.srcUrl : '';
+  input.style.height = '';
   $('#modalMask').classList.add('show');
+}
+/* 一次粘贴多条链接：按换行/空格/逗号拆开，只留 http(s) 的 */
+function parseLinks(text) {
+  return String(text || '')
+    .split(/[\s,;，；、]+/)
+    .map(s => s.trim())
+    .filter(s => s && /^https?:\/\//i.test(s));
+}
+/* 多条导入：主次模式全加到候选；网格模式填当前路，多的自动找空格 */
+function loadManyLinks(target, urls) {
+  if (!target || !urls.length) return;
+  if (target.__mm) { urls.forEach(u => target.load({ url: u })); return; }
+  target.load({ url: urls[0] });
+  urls.slice(1).forEach(u => {
+    const empty = state.slots.find(s => !s.media && s.el.style.display !== 'none' && s !== target);
+    if (empty) empty.load({ url: u });
+  });
 }
 function closeModal() {
   $('#modalMask').classList.remove('show');
@@ -1506,18 +1706,38 @@ function closeModal() {
 }
 $('#pickFile').onclick = () => $('#fileInput').click();
 $('#fileInput').onchange = e => {
-  const f = e.target.files && e.target.files[0];
-  if (f && state.modalTarget) state.modalTarget.load({ file: f });
+  const files = Array.from(e.target.files || []);
+  if (files.length && state.modalTarget) {
+    const t = state.modalTarget;
+    if (t.__mm) {
+      files.forEach(f => t.load({ file: f }));
+    } else {
+      t.load({ file: files[0] });
+      files.slice(1).forEach(f => {
+        const empty = state.slots.find(s => !s.media && s.el.style.display !== 'none' && s !== t);
+        if (empty) empty.load({ file: f });
+      });
+    }
+  }
   closeModal();
   e.target.value = '';
 };
 $('#confirmLink').onclick = () => {
-  const u = $('#linkInput').value.trim();
-  if (!u) { toast('请先粘贴链接'); return; }
-  if (!safeUrl(u)) { toast('仅支持 http/https 链接'); return; }
-  if (state.modalTarget) state.modalTarget.load({ url: u });
+  const raw = $('#linkInput').value.trim();
+  if (!raw) { toast('请先粘贴链接'); return; }
+  const urls = parseLinks(raw);
+  if (!urls.length) { toast('仅支持 http/https 链接'); return; }
+  const target = state.modalTarget;
+  loadManyLinks(target, urls);
+  if (urls.length > 1) toast('已导入 ' + urls.length + ' 条链接');
   closeModal();
 };
+/* 文本框随内容自动变高（最多 3 行左右），多条粘贴一眼能看全 */
+$('#linkInput').addEventListener('input', () => {
+  const el = $('#linkInput');
+  el.style.height = 'auto';
+  el.style.height = Math.min(132, Math.max(46, el.scrollHeight)) + 'px';
+});
 $('#pasteLink').onclick = async () => {
   let text = '';
   try {
@@ -1525,8 +1745,15 @@ $('#pasteLink').onclick = async () => {
   } catch (e) { text = ''; }
   text = (text || '').trim();
   if (!text) { toast('读不到剪贴板，请手动粘贴'); $('#linkInput').focus(); return; }
-  $('#linkInput').value = text;
-  if (safeUrl(text) && state.modalTarget) state.modalTarget.load({ url: text });
+  const el = $('#linkInput');
+  el.value = text;
+  el.style.height = 'auto';
+  el.style.height = Math.min(132, Math.max(46, el.scrollHeight)) + 'px';
+  const urls = parseLinks(text);
+  if (!urls.length) { toast('剪贴板里没有可播放的链接'); return; }
+  const target = state.modalTarget;
+  loadManyLinks(target, urls);
+  if (urls.length > 1) toast('已导入 ' + urls.length + ' 条链接');
   closeModal();
 };
 $('#cancelModal').onclick = closeModal;
@@ -1609,15 +1836,15 @@ $('#bAdd').onclick = () => {
 };
 $('#bClose').onclick = () => {
   const t = pickCloseTarget();
-  if (!t) { toast('当前没有可关闭的通道'); return; }
+  if (!t) { toast('当前没有可删除的通道'); return; }
   t.close();
+  toast('已删除当前路');
 };
 $('#bLayout').onclick = openLayout;
 $('#bPlay').onclick = async () => {
   const list = state.slots.filter(s => s.media);
   if (!list.length) { toast('还没有加载任何视频'); return; }
-  const results = await Promise.allSettled(list.map(s => s.media.play()));
-  if (results.every(r => r.status === 'rejected')) toast('播放被浏览器拦截，请再点一次');
+  await Promise.allSettled(list.map(s => s.media.play()));
   refreshWakeLock();
 };
 $('#bPause').onclick = () => {
@@ -1787,6 +2014,754 @@ refreshGlobalMuteIcon();
 refreshCloseBtn();
 restoreSession();
 handleUrlParams();
+window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated && s.fitRotated()));
+</script>
+
+<script>
+/* ==================== 主次播放模式：主窗四路槽位外壳，候选独立列表（不限数量） ==================== */
+(function () {
+  const root = document.getElementById('mmRoot');
+  if (!root) return;
+  const stage = document.getElementById('mmStage');
+  const mainWrap = document.getElementById('mmMainWrap');
+  const listEl = document.getElementById('mmList');
+
+  /* 候选循环滚动：不复制卡片、不建第二套视频实例。
+     滚过一张卡的长度就把队首卡片挪到队尾，视觉上无缝循环，卡片数量恒定 = 视频数量 */
+  let rafId = null, lastT = 0, hold = false, stepSize = 0, scrollPos = 0;
+
+  function isVertical() {
+    return stage.classList.contains('por-right') || stage.classList.contains('por-left')
+      || stage.classList.contains('lan-left') || stage.classList.contains('lan-right');
+  }
+
+  function realCards() {
+    return [...listEl.querySelectorAll('.mm-card')];
+  }
+
+  /* 一张卡片 + 间距的长度（用 rect 取亚像素差，避免逐次累加产生抖动） */
+  function measureStep() {
+    const cards = realCards();
+    if (cards.length < 2) { stepSize = 0; return; }
+    const a = cards[0].getBoundingClientRect();
+    const b = cards[1].getBoundingClientRect();
+    const d = isVertical() ? (b.top - a.top) : (b.left - a.left);
+    stepSize = (isFinite(d) && d >= 1) ? d : 0;
+  }
+
+  /* 候选是否超出候选框：结果缓存，避免每帧读 scrollHeight 触发重排 */
+  let hasOverflow = false;
+  function contentOverflow(refresh) {
+    if (refresh || !hasOverflow) {
+      const box = isVertical() ? listEl.clientHeight : listEl.clientWidth;
+      const total = isVertical() ? listEl.scrollHeight : listEl.scrollWidth;
+      hasOverflow = total > box + 1;
+    }
+    return hasOverflow;
+  }
+
+  /* 队首挪队尾：卡片与视频实例数量都不变，所以永远不会出现空占位 */
+  function rotateHead() {
+    const first = listEl.firstElementChild;
+    if (!first) return false;
+    listEl.appendChild(first);
+    return true;
+  }
+
+  /* 构建/重建滚动：只有"开了自动滚动 + 候选真的超出候选框"才滚 */
+  function buildLoop() {
+    measureStep();
+    if (!mmState.scrollOn || !contentOverflow(true)) { scrollPos = 0; return; }
+    requestAnimationFrame(() => { measureStep(); scrollPos = 0; });
+  }
+  function normalizeScroll() {
+    let guard = 0;
+    measureStep();
+    const read = () => isVertical() ? listEl.scrollTop : listEl.scrollLeft;
+    while (stepSize > 0 && read() >= stepSize && guard++ < 60) {
+      if (!rotateHead()) break;
+      const s = stepSize;
+      if (isVertical()) listEl.scrollTop -= s; else listEl.scrollLeft -= s;
+      measureStep();
+    }
+    scrollPos = Math.max(0, read());
+  }
+  function loopFrame(t) {
+    rafId = requestAnimationFrame(loopFrame);
+    if (!mmState.scrollOn || hold || !root.classList.contains('show')) { lastT = t; return; }
+    const dt = Math.min(64, lastT ? t - lastT : 16); lastT = t;
+    if (!contentOverflow()) return;
+    if (stepSize <= 0) { measureStep(); if (stepSize <= 0) return; }
+    scrollPos += mmState.scrollSpeed * 0.55 * (dt / 16.67);
+    let guard = 0;
+    while (scrollPos >= stepSize && guard++ < 40) {
+      const s = stepSize;
+      if (!rotateHead()) { scrollPos = 0; break; }
+      scrollPos -= s;
+      measureStep();
+      if (stepSize <= 0) { scrollPos = 0; break; }
+    }
+    if (isVertical()) { listEl.scrollTop = scrollPos; scrollPos = listEl.scrollTop; }
+    else { listEl.scrollLeft = scrollPos; scrollPos = listEl.scrollLeft; }
+  }
+  function startAutoScroll() {
+    stopAutoScroll();
+    if (!mmState.scrollOn) return;
+    normalizeScroll();
+    lastT = 0;
+    rafId = requestAnimationFrame(loopFrame);
+  }
+  function stopAutoScroll() { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
+  listEl.addEventListener('pointerdown', () => { hold = true; });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
+    listEl.addEventListener(ev, () => { hold = false; startAutoScroll(); }));
+
+  const mmState = {
+    porPos: 'right', lanPos: 'bottom', size: 'standard',
+    showProgress: true, audioFollowMain: true, loop: true,
+    active: 0, editMode: false, videos: [], scrollOn: false, scrollSpeed: 3,
+    /* 主次整套模式的音量状态：换主窗 / 切候选时沿用，不会掉回静音 */
+    muted: true, volume: 1
+  };
+  let mainSlot = null;
+  /* 最近挂过主窗的槽位（最新在前），用于保留少量媒体，切换更跟手 */
+  const mmKeeplist = [];
+  let origAddClick = null, origCloseClick = null;
+  const bModeBtn = document.getElementById('bMode');
+
+  const $stage = () => document.getElementById('stage');
+  const visibleSlots = () => state.slots.filter(s => s.el.style.display !== 'none');
+  function srcOf(slot) { return slot.srcUrl || slot.objUrl || (slot.media && slot.media.currentSrc) || ''; }
+  function nameOf(slot) { return slot.titleOverride || slot.name || slot.srcUrl || '未命名'; }
+
+  /* 主窗挂载：只显示当前槽位，其余主次槽位全部隐藏，避免多窗堆叠分格 */
+  function mountMain(slot) {
+    if (!slot) return;
+    ensureSlotLoaded(slot);
+    mmState.videos.forEach(v => { if (v.slot) v.slot.el.style.display = 'none'; });
+    if (mainSlot && mainSlot !== slot) detachEnded(mainSlot);
+    slot.el.style.display = '';
+    mainWrap.appendChild(slot.el);
+    slot.el.style.gridRow = '';
+    slot.el.style.gridColumn = '';
+    slot.el.classList.remove('idle');
+    state.slots.forEach(s => s.el.classList.remove('active'));
+    slot.el.classList.add('active');
+    mainSlot = slot;
+    /* 换主窗沿用主次全局音量，避免切过去后取消静音也没声音 */
+    applyMmAudio();
+    syncAudio(slot);
+    /* 非主窗槽位：最近看过的 3 路保留媒体（切回去立刻有画面），更早的卸掉释放解码器 */
+    const li = mmKeeplist.indexOf(slot);
+    if (li >= 0) mmKeeplist.splice(li, 1);
+    mmKeeplist.unshift(slot);
+    mmState.videos.forEach(v => {
+      if (!v.slot || v.slot === slot) return;
+      const keep = mmKeeplist.indexOf(v.slot);
+      if (keep < 0 || keep >= 3) unloadSlot(v.slot);
+      else if (v.slot.media && !v.slot.media.paused) v.slot.media.pause();
+    });
+    markMainAudio();
+    /* 槽位迁入主窗后等布局就绪，按旋转角度重算等比尺寸 */
+    requestAnimationFrame(() => slot.fitRotated && slot.fitRotated());
+  }
+
+  /* 主次内部音量：只有主窗那一路出声，切走后自动静音 */
+  function markMainAudio() {
+    mmState.videos.forEach(v => { if (v.slot) v.slot.__isMain = (v.slot === mainSlot); });
+    mmState.videos.forEach(v => { if (v.slot) syncAudio(v.slot); });
+  }
+  /* 主次音量是整套模式共享的：新建槽位、切换主窗都沿用同一份音量/静音状态 */
+  function applyMmAudio() {
+    if (mainSlot) {
+      mainSlot.muted = mmState.muted;
+      mainSlot.volume = mmState.volume;
+    }
+    mmState.videos.forEach(v => {
+      if (!v.slot) return;
+      if (v.slot !== mainSlot) { v.slot.muted = mmState.muted; v.slot.volume = mmState.volume; }
+      if (v.slot.volRange) v.slot.volRange.value = mmState.volume;
+      syncAudio(v.slot);
+    });
+  }
+  function mmAudioSync() {
+    if (mainSlot) {
+      mmState.volume = mainSlot.volume;
+      mmState.muted = mainSlot.muted || mainSlot.volume <= 0;
+      if (mainSlot.el && mainSlot.el.classList) mainSlot.el.classList.remove('idle');
+    }
+    markMainAudio();
+    applyMmAudio();
+  }
+  function unmountMain() {
+    if (mainSlot) { detachEnded(mainSlot); mainSlot = null; }
+  }
+
+  /* 创建主次独立槽位：不进入网格 state.slots，与网格布局/数量完全隔离；默认隐藏、后台暂停 */
+  function makeMmSlot(opts, shared) {
+    const slot = new Slot(-1);
+    slot._mmShared = !!shared;
+    slot.isMmSlot = true;
+    slot._pendingOpts = opts;
+    slot.name = (opts && opts.title) || (opts && opts.url) || '';
+    slot.titleOverride = (opts && opts.title) || '';
+    slot.el.style.display = 'none';
+    mainWrap.appendChild(slot.el);
+    /* 候选槽位不立刻加载媒体：只有切到主窗时才真正解码，七八个候选也不会一起占解码器 */
+    /* 新槽位直接继承主次全局音量，切过去不会突然变静音 */
+    slot.muted = mmState.muted;
+    slot.volume = mmState.volume;
+    if (slot.volRange) slot.volRange.value = mmState.volume;
+    /* 主次槽位自带音量面板：改音量/静音后立刻按“只有主窗出声”的规则生效 */
+    slot.volRange.addEventListener('input', mmAudioSync);
+    slot.volRange.addEventListener('change', mmAudioSync);
+    slot.muteBtn.addEventListener('click', () => setTimeout(mmAudioSync, 0));
+    return slot;
+  }
+
+  /* 延迟加载：候选项只在成为主窗那一刻才开始拉流解码 */
+  function ensureSlotLoaded(slot) {
+    if (!slot || slot.media || !slot._pendingOpts) return;
+    const opts = slot._pendingOpts;
+    slot._pendingOpts = null;
+    slot.load(opts);
+    if (slot.media) {
+      slot.media.pause();
+      slot.muted = mmState.muted;
+      slot.volume = mmState.volume;
+      if (slot.volRange) slot.volRange.value = mmState.volume;
+    }
+  }
+
+  /* 卸掉媒体只保留源地址：切走的主窗不再占解码器，切回来时重新拉流 */
+  function unloadSlot(slot) {
+    if (!slot || !slot.media) return;
+    const ki = mmKeeplist.indexOf(slot);
+    if (ki >= 0) mmKeeplist.splice(ki, 1);
+    const m = slot.media;
+    const keep = { url: slot.srcUrl || slot.objUrl || m.currentSrc || '', title: slot.titleOverride || slot.name };
+    if (keep.url) slot._pendingOpts = keep;
+    detachEnded(slot);
+    try { m.pause(); } catch (e) {}
+    if (slot.hls) { try { slot.hls.destroy(); } catch (e) {} slot.hls = null; }
+    try { m.removeAttribute('src'); m.load(); } catch (e) {}
+    if (m.parentNode) m.parentNode.removeChild(m);
+    slot.media = null;
+    if (slot.el) slot.el.querySelectorAll('video,audio').forEach(x => x.remove());
+  }
+
+  /* 彻底销毁主次独立槽位（退出主次 / 删除候选项时调用），网格槽位不受影响 */
+  function destroyMmSlot(slot) {
+    if (!slot) return;
+    detachEnded(slot);
+    slot.close();
+    if (slot.el && slot.el.parentNode) slot.el.parentNode.removeChild(slot.el);
+  }
+
+  /* ---------- 方向 / 大小 ---------- */
+  function applyOrientation() {
+    const isPortrait = window.innerHeight >= window.innerWidth;
+    stage.classList.remove('por-top','por-bottom','por-left','por-right','lan-top','lan-bottom','lan-left','lan-right');
+    stage.classList.add((isPortrait ? 'por-' : 'lan-') + (isPortrait ? mmState.porPos : mmState.lanPos));
+    stage.classList.remove('size-compact','size-standard','size-large');
+    stage.classList.add('size-' + mmState.size);
+    measureStep();
+    /* 尺寸/方向变化后重新量一张卡的长度，滚动接着走 */
+    if (listEl.children.length) {
+      buildLoop();
+      startAutoScroll();
+    }
+  }
+  window.addEventListener('resize', applyOrientation);
+
+  /* ---------- 候选小窗进度条拖动 ---------- */
+  function bindSeek(track, video, fill, thumb) {
+    let dragging = false;
+    const seek = e => {
+      const r = track.getBoundingClientRect();
+      const x = ((e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX) - r.left;
+      const ratio = Math.min(1, Math.max(0, x / r.width));
+      if (video.duration) video.currentTime = ratio * video.duration;
+      fill.style.width = ratio * 100 + '%';
+      thumb.style.left = ratio * 100 + '%';
+    };
+    track.addEventListener('pointerdown', e => { dragging = true; track.setPointerCapture(e.pointerId); seek(e); e.stopPropagation(); });
+    track.addEventListener('pointermove', e => { if (dragging) seek(e); });
+    track.addEventListener('pointerup', () => { dragging = false; });
+    track.addEventListener('click', e => e.stopPropagation());
+  }
+
+  let editTimer = null;
+  function clearEditTimer() { if (editTimer) { clearTimeout(editTimer); editTimer = null; } }
+  function setEditMode(on) {
+    mmState.editMode = on;
+    realCards().forEach(c => c.classList.toggle('editing', on));
+    clearEditTimer();
+    if (on) editTimer = setTimeout(() => setEditMode(false), 3000);
+  }
+  function pokeEditTimer() {
+    if (!mmState.editMode) return;
+    clearEditTimer();
+    editTimer = setTimeout(() => setEditMode(false), 3000);
+  }
+
+  /* 候选预览只让当前可见的几条在解码，滑出视野就暂停，避免七八路同时解码把手机拖崩 */
+  let cardObserver = null;
+  const visPreviews = new Set();
+  let previewSweep = null;
+  /* iOS 同时可解码的视频路数很有限，预览并发压到 2 路，其余给静帧 */
+  const IS_IOS = /iP(hone|ad|od)/.test(navigator.platform || '') ||
+    (/Mac/.test(navigator.platform || '') && 'ontouchend' in document);
+
+  /* iOS 上 play() 常在数据还没到时被拒，这里统一做"拒绝后等数据再试一次" */
+  function previewPlay(v) {
+    if (!v || !v.isConnected) return;
+    v.preload = 'auto';
+    let p;
+    try { p = v.play(); } catch (e) { p = null; }
+    if (p && p.catch) p.catch(() => {
+      if (v.__retryBound) return;
+      v.__retryBound = true;
+      const retry = () => { try { const q = v.play(); if (q && q.catch) q.catch(() => {}); } catch (e) {} };
+      v.addEventListener('loadeddata', retry, { once: true });
+      v.addEventListener('canplay', retry, { once: true });
+    });
+  }
+  /* 候选一律真播放：可见就播，滑出视野才暂停。不做抽帧、不建副本，预览就是视频本身 */
+  function refreshPreviewPlay() {
+    visPreviews.forEach(v => {
+      if (v.isConnected) previewPlay(v);
+    });
+  }
+  /* 增删卡片、切滚动开关后延迟再扫一遍，等布局稳定 */
+  function schedulePreviewSweep() {
+    clearTimeout(previewSweep);
+    previewSweep = setTimeout(() => { refreshPreviewPlay(); }, 400);
+  }
+  function setupCardObserver() {
+    if (cardObserver || !('IntersectionObserver' in window)) return;
+    cardObserver = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        const v = en.target;
+        if (en.isIntersecting) visPreviews.add(v);
+        else { visPreviews.delete(v); if (!v.paused) v.pause(); }
+      });
+      refreshPreviewPlay();
+    }, { root: listEl, threshold: 0.1, rootMargin: '160px 0px 160px 0px' });
+  }
+
+  function createCard(v, i) {
+    const card = document.createElement('div');
+    card.className = 'mm-card' + (i === mmState.active ? ' active' : '');
+
+    const vid = document.createElement('video');
+    vid.src = v.src;
+    vid.muted = true;
+    vid.playsInline = true;
+    vid.setAttribute('playsinline', '');
+    vid.setAttribute('webkit-playsinline', '');
+    vid.loop = mmState.loop;
+    vid.preload = 'metadata';
+    vid.autoplay = true;
+    vid.addEventListener('loadedmetadata', () => {
+      const r = vid.videoWidth && vid.videoHeight ? vid.videoWidth / vid.videoHeight : 9 / 16;
+      card.style.setProperty('--ar', r);
+    });
+    vid.addEventListener('loadeddata', () => schedulePreviewSweep());
+    if (cardObserver) cardObserver.observe(vid);
+    if (!cardObserver) previewPlay(vid);
+
+    const idx = document.createElement('div'); idx.className = 'idx';
+    const track = document.createElement('div'); track.className = 'track';
+    track.style.display = mmState.showProgress ? 'flex' : 'none';
+    const fill = document.createElement('div'); fill.className = 'fill';
+    const thumb = document.createElement('div'); thumb.className = 'thumb';
+    track.append(fill, thumb);
+    vid.addEventListener('timeupdate', () => {
+      if (!vid.duration) return;
+      const p = vid.currentTime / vid.duration * 100;
+      fill.style.width = p + '%'; thumb.style.left = p + '%';
+    });
+    bindSeek(track, vid, fill, thumb);
+
+    const del = document.createElement('div'); del.className = 'del'; del.textContent = '✕';
+    del.addEventListener('click', e => { e.stopPropagation(); removeVideo(Number(card.dataset.vi)); });
+    idx.textContent = i + 1;
+    card.dataset.vi = i;
+    card.append(vid, idx, track, del);
+
+    let pressTimer = null, longPressed = false, sx = 0, sy = 0, downAt = 0, moved = false, tapTarget = null;
+    /* 捕获阶段先记账：进度条/删除键内部会 stopPropagation，否则点它们时按不到卡片 */
+    card.addEventListener('pointerdown', e => {
+      longPressed = false; moved = false; downAt = Date.now(); tapTarget = e.target;
+      sx = e.clientX; sy = e.clientY;
+      pokeEditTimer();
+      pressTimer = setTimeout(() => { longPressed = true; setEditMode(true); if (navigator.vibrate) navigator.vibrate(15); }, 500);
+    }, true);
+    card.addEventListener('pointermove', e => {
+      if (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10) {
+        moved = true;
+        clearTimeout(pressTimer);
+      }
+    }, true);
+    const cancel = () => clearTimeout(pressTimer);
+    card.addEventListener('pointercancel', cancel);
+    /* 单击即切主窗：直接判定 pointerup，手感更跟手；拖动/长按/点删除键不触发 */
+    const tapSwitch = e => {
+      clearTimeout(pressTimer);
+      if (longPressed || moved || mmState.editMode) return;
+      if (Date.now() - downAt > 900) return;
+      if (tapTarget && tapTarget.closest && tapTarget.closest('.del')) return;
+      const ti = Number(card.dataset.vi);
+      if (ti >= 0 && ti < mmState.videos.length) {
+        e.preventDefault();
+        switchMain(ti);
+      }
+    };
+    card.addEventListener('pointerup', tapSwitch, true);
+    return card;
+  }
+
+  function renderList() {
+    visPreviews.clear();
+    listEl.innerHTML = '';
+    mmState.videos.forEach((v, i) => listEl.appendChild(createCard(v, i)));
+    buildLoop();
+    schedulePreviewSweep();
+  }
+
+  function updateActiveClass() {
+    realCards().forEach(c => c.classList.toggle('active', Number(c.dataset.vi) === mmState.active));
+  }
+
+  function removeVideo(i) {
+    const item = mmState.videos[i];
+    if (!item) return;
+    /* 只销毁主次独立槽位，不触碰网格槽位；自有的本地 blob 才回收 */
+    destroyMmSlot(item.slot);
+    if (item.own && item.objUrl) URL.revokeObjectURL(item.objUrl);
+    mmState.videos.splice(i, 1);
+    if (mmState.videos.length === 0) {
+      renderList();
+      mmState.active = 0;
+      mainSlot = null;
+      setEditMode(false);
+      return;
+    }
+    let next;
+    if (i < mmState.active) next = mmState.active - 1;
+    else if (i === mmState.active) next = Math.min(i, mmState.videos.length - 1);
+    else next = mmState.active;
+    renderList();
+    switchMain(next);
+    pokeEditTimer();
+  }
+
+  function bindEnded() {
+    if (!mainSlot || !mainSlot.media) return;
+    const m = mainSlot.media;
+    m.onended = () => {
+      /* 已被切走或非当前主窗，忽略；长直播流/异常缓冲不视为正常播完 */
+      if (mainSlot && mainSlot.media !== m) return;
+      if (!m.duration || !isFinite(m.duration)) return;
+      if (m.readyState < 2) return;
+      const n = mmState.videos.length;
+      if (n <= 1) return;
+      let next = mmState.active + 1;
+      if (next >= n) { if (mmState.loop) next = 0; else return; }
+      switchMain(next);
+    };
+  }
+
+  /* 解绑主窗结束监听，避免后台旧槽位的 ended 回调误触发切换 */
+  function detachEnded(slot) {
+    if (slot && slot.media) slot.media.onended = null;
+  }
+
+  /* 切入主窗兜底：HLS 媒体若被脱离则重新附着，并触发播放，避免候选在播而主窗空白 */
+  function ensureMainPlaying(slot) {
+    if (!slot || !slot.media) return;
+    const m = slot.media;
+    const tryPlay = () => {
+      try {
+        const p = m.play();
+        if (p && p.catch) p.catch(() => {});
+      } catch (e) {}
+    };
+    try { if (slot.hls && !m.src && slot.hls.url) slot.hls.attachMedia(m); } catch (e) {}
+    tryPlay();
+    /* 数据没到时 play 会被吞掉：等能播了、以及稍后再各补一次，避免主窗停在黑屏 */
+    if (m.readyState < 2) {
+      m.addEventListener('loadeddata', tryPlay, { once: true });
+      m.addEventListener('canplay', tryPlay, { once: true });
+    }
+    clearTimeout(slot._bootTimer);
+    slot._bootTimer = setTimeout(() => {
+      if (slot.media === m && m.paused && m.readyState >= 2) tryPlay();
+    }, 700);
+    clearTimeout(slot._bootTimer2);
+    slot._bootTimer2 = setTimeout(() => {
+      if (slot.media === m && m.paused && m.readyState >= 2) tryPlay();
+    }, 1600);
+  }
+
+  function switchMain(i) {
+    if (!mmState.videos[i] || !mmState.videos[i].slot) return;
+    mmState.active = i;
+    const v = mmState.videos[i];
+    if (mainSlot !== v.slot) {
+      detachEnded(mainSlot);
+      mountMain(v.slot);
+    }
+    ensureMainPlaying(v.slot);
+    bindEnded();
+    updateActiveClass();
+    markMainAudio();
+    refreshWakeLock();
+    /* 播放真正起来后再申请一次常亮，避免申请时视频还在暂停态 */
+    setTimeout(refreshWakeLock, 800);
+  }
+
+  /* 从网格当前视频复制源到主次独立槽位（共享源，不占用网格槽、不改动网格布局） */
+  function seedFromSlots() {
+    mmState.videos = [];
+    visibleSlots().forEach(s => {
+      if (!s.media) return;
+      const url = s.objUrl || s.srcUrl || (s.media.currentSrc || '');
+      if (!url) return;
+      const name = nameOf(s);
+      const slot = makeMmSlot({ url, title: name }, true);
+      mmState.videos.push({ slot, own: false, shared: true, objUrl: null, file: null, name, src: url });
+    });
+  }
+
+  /* ---------- 添加（复用四路弹窗：本地多选 / 网络 mp4·m3u8·mp3），主次独立槽位，不限数量 ---------- */
+  function addItem(opts) {
+    opts = opts || {};
+    let src, name, objUrl = null, file = null;
+    if (opts.file) {
+      objUrl = URL.createObjectURL(opts.file);
+      src = objUrl;
+      name = opts.file.name.replace(/\.[^.]+$/, '');
+      file = opts.file;
+    } else {
+      if (!safeUrl(opts.url)) { toast('仅支持 http/https 链接'); return; }
+      src = opts.url; name = opts.title || opts.url;
+    }
+    const slot = makeMmSlot({ url: src, title: name }, false);
+    const item = { slot, own: true, shared: false, objUrl, file, name, src };
+    mmState.videos.push(item);
+    listEl.appendChild(createCard(item, mmState.videos.length - 1));
+    buildLoop();
+    schedulePreviewSweep();
+    if (mmState.videos.length === 1) switchMain(0); else updateActiveClass();
+    setEditMode(false);
+  }
+  const mmTarget = { __mm: true, load: addItem };
+
+  /* ---------- 进入 / 退出 ---------- */
+  function enterMM() {
+    /* 主次激活：网格侧一律静音，音频交给主次主窗 */
+    mmAudioActive = true;
+    setupCardObserver();
+    /* 从网格复制源建立主次独立列表；网格本身保持原样，不暂停、不迁移、不改布局 */
+    seedFromSlots();
+    mmState.active = 0;
+    renderList();
+
+    if (mmState.videos.length) {
+      mountMain(mmState.videos[0].slot);
+      bindEnded();
+      ensureMainPlaying(mainSlot);
+      markMainAudio();
+    }
+
+    root.classList.add('show');
+    applyOrientation();
+    startAutoScroll();
+    syncAllAudio();
+    refreshWakeLock();
+    setTimeout(refreshWakeLock, 800);
+    if (bModeBtn) bModeBtn.classList.add('on');
+
+    const bAdd = document.getElementById('bAdd');
+    if (bAdd) { origAddClick = bAdd.onclick; bAdd.onclick = () => openModal(mmTarget); }
+    const bClose = document.getElementById('bClose');
+    if (bClose) {
+      origCloseClick = bClose.onclick;
+      bClose.onclick = () => { if (mmState.videos.length) removeVideo(mmState.active); };
+    }
+  }
+
+  function exitMM() {
+    closeModal && closeModal();
+    root.classList.remove('show');
+    stopAutoScroll();
+    setEditMode(false);
+
+    /* 销毁主次全部独立槽位；网格 state.slots 原样保留，不回填、不恢复暂停 */
+    mmState.videos.forEach(v => {
+      destroyMmSlot(v.slot);
+      if (v.own && v.objUrl) URL.revokeObjectURL(v.objUrl);
+    });
+    mmState.videos = [];
+    mmState.active = 0;
+    mainSlot = null;
+    mmKeeplist.length = 0;
+    visPreviews.clear();
+    clearTimeout(previewSweep);
+    listEl.innerHTML = '';
+
+    /* 重置被主次独立槽位污染的全局选中状态 */
+    state.activeSlot = null;
+    state.lastSlot = state.slots.find(s => s.media) || null;
+
+    /* 退出主次：恢复网格音量规则 */
+    mmAudioActive = false;
+    syncAllAudio();
+    refreshWakeLock();
+
+    if (bModeBtn) bModeBtn.classList.remove('on');
+    const bAdd = document.getElementById('bAdd');
+    if (bAdd && origAddClick) { bAdd.onclick = origAddClick; origAddClick = null; }
+    const bClose = document.getElementById('bClose');
+    if (bClose && origCloseClick) { bClose.onclick = origCloseClick; origCloseClick = null; }
+    if (state.curPreset) applyPreset(state.curPreset);
+  }
+
+  /* ---------- 设置弹窗 ---------- */
+  const mmMask = document.getElementById('mmMask');
+  let sheetTimer = null;
+  function clearSheetTimer() { if (sheetTimer) { clearTimeout(sheetTimer); sheetTimer = null; } }
+  function armSheetTimer() {
+    clearSheetTimer();
+    if (mmMask.classList.contains('show')) sheetTimer = setTimeout(closeSetting, 3000);
+  }
+  function openSetting() { mmMask.classList.add('show'); armSheetTimer(); }
+  function closeSetting() { clearSheetTimer(); mmMask.classList.remove('show'); }
+  /* 弹窗内任何点击都重置 3 秒倒计时 */
+  mmMask.addEventListener('pointerdown', armSheetTimer, true);
+  mmMask.addEventListener('touchstart', armSheetTimer, true);
+  mmMask.addEventListener('click', armSheetTimer, true);
+  document.querySelectorAll('#mmMask .mm-segment').forEach(seg => {
+    seg.addEventListener('click', e => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      seg.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      const kind = seg.dataset.kind, val = btn.dataset.v;
+      if (kind === 'por') mmState.porPos = val;
+      if (kind === 'lan') mmState.lanPos = val;
+      if (kind === 'size') mmState.size = val;
+      applyOrientation();
+    });
+  });
+  function bindSwitch(el, key, after) {
+    el.addEventListener('click', () => {
+      el.classList.toggle('on');
+      mmState[key] = el.classList.contains('on');
+      if (after) after();
+    });
+  }
+  bindSwitch(document.getElementById('mmSwProgress'), 'showProgress', () => {
+    listEl.querySelectorAll('.track').forEach(b => b.style.display = mmState.showProgress ? 'flex' : 'none');
+  });
+  bindSwitch(document.getElementById('mmSwAudio'), 'audioFollowMain', () => {
+    listEl.querySelectorAll('video').forEach(x => { x.muted = true; });
+  });
+  bindSwitch(document.getElementById('mmSwLoop'), 'loop', () => {
+    listEl.querySelectorAll('video').forEach(x => x.loop = mmState.loop);
+    if (mainSlot && mainSlot.media) mainSlot.media.loop = mmState.loop;
+  });
+  bindSwitch(document.getElementById('mmSwScroll'), 'scrollOn', () => {
+    if (mmState.scrollOn) {
+      buildLoop();
+      startAutoScroll();
+    } else {
+      stopAutoScroll();
+      scrollPos = 0;
+      listEl.scrollTop = 0;
+      listEl.scrollLeft = 0;
+    }
+    refreshPreviewPlay();
+  });
+  const spdEl = document.getElementById('mmScrollSpeed');
+  const spdLabel = document.getElementById('mmScrollLabel');
+  if (spdEl) spdEl.addEventListener('input', () => {
+    mmState.scrollSpeed = +spdEl.value;
+    if (spdLabel) spdLabel.textContent = spdEl.value;
+    startAutoScroll();
+  });
+  document.getElementById('mmSheetClose').addEventListener('click', closeSetting);
+  mmMask.addEventListener('click', e => { if (e.target === mmMask) closeSetting(); });
+  document.getElementById('mmBtnAdd').addEventListener('click', () => { closeSetting(); openModal(mmTarget); });
+  document.getElementById('mmBtnClose').addEventListener('click', () => { exitMM(); closeSetting(); toast('已关闭主次播放'); });
+
+  const bMode = document.getElementById('bMode');
+  if (bMode) bMode.addEventListener('click', () => {
+    if (root.classList.contains('show')) exitMM(); else enterMM();
+  });
+
+  /* 供外层唤醒锁判断：主次主窗在播即视为“有播放” */
+  mmPlayingHook = () => root.classList.contains('show') &&
+    mmState.videos.some(v => v.slot && v.slot.media && !v.slot.media.paused && !v.slot.media.ended);
+
+  mainWrap.addEventListener('dblclick', openSetting);
+})();
+</script>
+
+<script>
+/* 底部主工具条：悬浮可拖拽；10 秒无操作自动降低透明度 */
+(function () {
+  const bar = document.getElementById('bottomBar');
+  if (!bar) return;
+  let dragging = false, moved = false, dragMode = null, pid = null, sx = 0, sy = 0, bl = 0, bt = 0;
+
+  let idleTimer = null;
+  function wake() {
+    bar.classList.remove('idle');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => bar.classList.add('idle'), 10000);
+  }
+  bar.addEventListener('pointerdown', wake);
+  bar.addEventListener('click', wake);
+  bar.addEventListener('pointermove', wake);
+  wake();
+
+  bar.addEventListener('pointerdown', e => {
+    const r = bar.getBoundingClientRect();
+    bar.style.left = r.left + 'px';
+    bar.style.top = r.top + 'px';
+    bar.style.bottom = 'auto';
+    bar.style.transform = 'none';
+    dragging = true; moved = false; dragMode = null; pid = e.pointerId;
+    sx = e.clientX; sy = e.clientY; bl = r.left; bt = r.top;
+    bar.classList.add('dragging');
+  });
+  bar.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!dragMode) {
+      if (Math.abs(dx) <= 4 && Math.abs(dy) <= 4) return;
+      dragMode = Math.abs(dy) > Math.abs(dx) ? 'drag' : 'scroll';
+      if (dragMode === 'drag') { try { bar.setPointerCapture(pid); } catch (_) {} }
+    }
+    if (dragMode !== 'drag') return;
+    moved = true;
+    const nl = Math.max(0, Math.min(window.innerWidth - bar.offsetWidth, bl + dx));
+    const nt = Math.max(0, Math.min(window.innerHeight - bar.offsetHeight, bt + dy));
+    bar.style.left = nl + 'px'; bar.style.top = nt + 'px';
+  });
+  const end = () => {
+    dragging = false; dragMode = null;
+    bar.classList.remove('dragging');
+  };
+  bar.addEventListener('pointerup', end);
+  bar.addEventListener('pointercancel', end);
+  bar.addEventListener('click', e => {
+    if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; }
+  }, true);
+})();
 </script>
 </body>
 </html>
+<!-- （注：内容由AI生成） -->
