@@ -210,24 +210,33 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 #mmMainWrap .slot{width:100%;height:100%;display:flex;min-height:0;min-width:0;border:none}
 
 /* 候选列表 */
-#mmList{display:flex;gap:0;padding:0;overflow:auto;scrollbar-width:none;background:#000}
+#mmList{position:relative;display:block;padding:0;overflow:hidden;scrollbar-width:none;background:#000;touch-action:none;-webkit-overflow-scrolling:auto}
 #mmList::-webkit-scrollbar{display:none}
+#mmList>.mm-track{display:flex;gap:0;will-change:transform;backface-visibility:hidden;transform:translate3d(0,0,0)}
 #mmStage.por-right{flex-direction:row}
-#mmStage.por-right #mmList{flex-direction:column;overflow-y:auto;overflow-x:hidden}
+#mmStage.por-right #mmList{overflow:hidden}
+#mmStage.por-right #mmList>.mm-track{flex-direction:column;width:100%}
 #mmStage.por-left{flex-direction:row-reverse}
-#mmStage.por-left #mmList{flex-direction:column;overflow-y:auto;overflow-x:hidden}
+#mmStage.por-left #mmList{overflow:hidden}
+#mmStage.por-left #mmList>.mm-track{flex-direction:column;width:100%}
 #mmStage.por-top{flex-direction:column-reverse}
-#mmStage.por-top #mmList{width:100%;flex-direction:row;overflow-x:auto}
+#mmStage.por-top #mmList{width:100%;overflow:hidden}
+#mmStage.por-top #mmList>.mm-track{flex-direction:row;height:100%;width:max-content}
 #mmStage.por-bottom{flex-direction:column}
-#mmStage.por-bottom #mmList{width:100%;flex-direction:row;overflow-x:auto}
+#mmStage.por-bottom #mmList{width:100%;overflow:hidden}
+#mmStage.por-bottom #mmList>.mm-track{flex-direction:row;height:100%;width:max-content}
 #mmStage.lan-bottom{flex-direction:column}
-#mmStage.lan-bottom #mmList{flex-direction:row;overflow-x:auto}
+#mmStage.lan-bottom #mmList{overflow:hidden}
+#mmStage.lan-bottom #mmList>.mm-track{flex-direction:row;height:100%;width:max-content}
 #mmStage.lan-top{flex-direction:column-reverse}
-#mmStage.lan-top #mmList{flex-direction:row;overflow-x:auto}
+#mmStage.lan-top #mmList{overflow:hidden}
+#mmStage.lan-top #mmList>.mm-track{flex-direction:row;height:100%;width:max-content}
 #mmStage.lan-left{flex-direction:row}
-#mmStage.lan-left #mmList{height:100%;flex-direction:column;overflow-y:auto}
+#mmStage.lan-left #mmList{height:100%;overflow:hidden}
+#mmStage.lan-left #mmList>.mm-track{flex-direction:column;width:100%}
 #mmStage.lan-right{flex-direction:row-reverse}
-#mmStage.lan-right #mmList{height:100%;flex-direction:column;overflow-y:auto}
+#mmStage.lan-right #mmList{height:100%;overflow:hidden}
+#mmStage.lan-right #mmList>.mm-track{flex-direction:column;width:100%}
 
 /* 竖列宽 / 横排高（标准档） */
 #mmStage.por-right #mmList,#mmStage.por-left #mmList,#mmStage.lan-left #mmList,#mmStage.lan-right #mmList{width:74px}
@@ -240,13 +249,13 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 /* 候选卡片：跟随真实宽高比，黑边最小 */
 .mm-card{position:relative;flex-shrink:0;border-radius:10px;overflow:hidden;background:#1c1c1e;border:0;display:flex;align-items:center;justify-content:center;aspect-ratio:var(--ar,9/16);cursor:pointer}
 .mm-card.active{outline:3.5px solid #c98bff;outline-offset:-3px;z-index:3;box-shadow:0 0 22px rgba(176,108,255,.9),0 0 6px rgba(176,108,255,.8),inset 0 0 16px rgba(176,108,255,.45)}
-.mm-card.active .idx{color:#e3ccff;font-weight:700}
+.mm-card.active .idx{color:#e3ccff;font-weight:700;opacity:.8}
 .mm-card.editing{outline:2px solid #ff5050;outline-offset:-2px;z-index:3}
 #mmStage.por-right .mm-card,#mmStage.por-left .mm-card,#mmStage.lan-left .mm-card,#mmStage.lan-right .mm-card{width:100%;height:auto}
 #mmStage.por-top .mm-card,#mmStage.por-bottom .mm-card,#mmStage.lan-top .mm-card,#mmStage.lan-bottom .mm-card{height:100%;width:auto}
 .mm-card video{width:100%;height:100%;object-fit:cover;playsinline;background:#000;border-radius:6px}
 .mm-card .idx,.mm-card .track{z-index:2}
-.mm-card .idx{position:absolute;top:6px;right:8px;font-size:11px;line-height:1.15;color:#fff;text-align:right;text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none}
+.mm-card .idx{position:absolute;top:6px;right:8px;font-size:11px;line-height:1.15;color:rgba(255,255,255,.62);opacity:.5;text-align:right;text-shadow:0 1px 2px rgba(0,0,0,.55);pointer-events:none}
 .mm-card .del{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:rgba(255,64,64,.92);color:#fff;font-size:15px;line-height:1;display:none;align-items:center;justify-content:center;z-index:4;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .mm-card.editing .del{display:flex}
 .mm-card .track{position:absolute;left:0;right:0;bottom:0;height:14px;display:flex;align-items:center;cursor:pointer;touch-action:none}
@@ -276,6 +285,31 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .mm-sheet-actions{display:flex;gap:12px;margin-top:22px}
 .mm-sheet-actions button{flex:1;padding:15px 0;border-radius:14px;background:#3a3a44;font-size:16px;font-weight:500;color:#fff}
 .mm-sheet-actions .danger{color:#ff9a9a}
+
+/* ================= 只精修「主次播放设置」弹窗，其它布局一律保持原样 ================= */
+.mm-sheet{background:linear-gradient(180deg,#32323c 0%,#26262e 100%);box-shadow:0 24px 64px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.08)}
+.mm-sheet-head{margin-bottom:20px}
+.mm-sheet-head h2{font-weight:600;letter-spacing:.6px}
+.mm-close-x{background:rgba(255,255,255,.09);color:#e6e6ea}
+.mm-group{margin-bottom:18px}
+.mm-group-label{font-size:13.5px;font-weight:600;color:rgba(255,255,255,.62);letter-spacing:.7px;margin-bottom:10px}
+.mm-segment{background:rgba(255,255,255,.07);gap:3px}
+.mm-segment button{font-weight:500;color:rgba(255,255,255,.72);letter-spacing:.2px}
+.mm-segment button.on{background:linear-gradient(180deg,rgba(90,150,235,.9),rgba(58,110,200,.9));color:#fff;font-weight:600}
+.mm-switch-row{padding:9px 0;border-top:1px solid rgba(255,255,255,.07)}
+.mm-switch-row:first-of-type{border-top:0}
+.mm-switch-row .mm-lab{font-size:14.5px;color:#f0f0f3;letter-spacing:.2px}
+.mm-sheet-actions{margin-top:22px}
+.mm-sheet-actions button{background:rgba(255,255,255,.08);font-weight:600;letter-spacing:.3px}
+.mm-sheet-actions .danger{color:#ff9b9b;background:rgba(255,80,80,.12)}
+/* 弹窗高度自适应：条目再多也不撑出屏幕，超出部分弹窗内部滚动，不再整块被拉长 */
+#mmMask{padding:20px}
+.mm-sheet{max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px}
+.mm-sheet-head{margin-bottom:14px}
+.mm-group{margin-bottom:13px}
+.mm-switch-row{padding:6px 0}
+.mm-sheet-actions{margin-top:14px}
+.mm-sheet-actions button{padding:13px 0}
 </style>
 </head>
 <body>
@@ -315,6 +349,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
       <div class="mm-switch-row"><span class="mm-lab">显示小视频进度条</span><div class="mm-ios on" id="mmSwProgress"></div></div>
       <div class="mm-switch-row"><span class="mm-lab">声音跟随主画面</span><div class="mm-ios on" id="mmSwAudio"></div></div>
       <div class="mm-switch-row"><span class="mm-lab">循环播放</span><div class="mm-ios on" id="mmSwLoop"></div></div>
+      <div class="mm-switch-row"><span class="mm-lab">主窗控制条</span><div class="mm-ios" id="mmSwCtrl"></div></div>
     </div>
     <div class="mm-group">
       <div class="mm-switch-row"><span class="mm-lab">候选自动滚动</span><div class="mm-ios" id="mmSwScroll"></div></div>
@@ -385,7 +420,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
       <div class="seg-num" id="segNum">
         <button class="on" data-n="0">全部</button>
         <button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button>
-        <button data-n="5">5</button><button data-n="6">6</button>
+        <button data-n="6">6</button>
       </div>
     </div>
     <div class="lp-grid" id="lpGrid"></div>
@@ -397,6 +432,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 <div class="layout-mask" id="customMask">
   <div class="custom-panel">
     <h3>自定义布局（可跨行/跨列合并）</h3>
+    <div class="cp-sub" id="cpMeta"></div>
     <div class="cp-sub">设置行列数后，在下方网格中<b>按住拖拽</b>框选一片区域，框住的格子会被合并为一个播放窗口。单击格子可以快速选中/取消。</div>
     <div class="cp-grid-config">
       <div class="cp-config-col">
@@ -462,7 +498,50 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 <input type="file" id="fileInput" accept="video/*,audio/*,.m3u8,.mp3,.mp4" multiple hidden>
 <div class="toast" id="toast"></div>
 
-<script src="https://fastly.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script>
+/* hls.js 多源兜底加载：任一源可用即可，全部失败时静默降级（Safari 走原生 HLS） */
+(function () {
+  var CDN = [
+    'https://fastly.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js',
+    'https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js',
+    'https://unpkg.com/hls.js@1.5.13/dist/hls.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js',
+    'https://cdn.bootcdn.net/ajax/libs/hls.js/1.5.13/hls.min.js'
+  ];
+  var done = false, resolveReady = null;
+  var ready = new Promise(function (res) { resolveReady = res; });
+  function finish(ok) {
+    if (done) return;
+    done = true;
+    try { resolveReady(ok); } catch (e) {}
+    window.__hlsReady = Promise.resolve(ok);
+  }
+  window.__hlsReady = ready;
+  window.__ensureHls = function () { return window.Hls ? Promise.resolve(true) : window.__hlsReady; };
+  function tryFrom(i) {
+    if (done) return;
+    if (i >= CDN.length) { finish(false); return; }
+    var s = document.createElement('script');
+    var settled = false;
+    s.async = true;
+    s.src = CDN[i];
+    s.onload = function () {
+      if (settled) return; settled = true;
+      if (window.Hls) finish(true); else tryFrom(i + 1);
+    };
+    s.onerror = function () {
+      if (settled) return; settled = true;
+      tryFrom(i + 1);
+    };
+    setTimeout(function () {
+      if (settled || done) return; settled = true;
+      tryFrom(i + 1);
+    }, 6000);
+    (document.head || document.documentElement).appendChild(s);
+  }
+  tryFrom(0);
+})();
+</script>
 <script>
 'use strict';
 
@@ -478,6 +557,8 @@ const CONFIG = {
   SAVE_KEY: 'splitPlayerSave_v3',
   SAVE_VERSION: 3,
   CUSTOM_KEY: 'splitPlayerCustom_v2',
+  /* 最后用的那一套布局（含自定义）。布局面板点一下就写，不依赖"保存"按钮 */
+  LAYOUT_KEY: 'splitPlayerLayout_v1',
   THEME_KEY: 'splitPlayerTheme_v3',
   PUSH_CHANNEL: 'splitPlayerPush',
   HLS_RE: /m3u8(\?|#|$)/i,
@@ -514,6 +595,8 @@ const state = {
   drag: null,
   theme: { bgH: 0, bgL: 0, acH: 210, acL: 62 },
   custom: { cols: 2, rows: 2, cells: [] },
+  /* 自定义布局最多 5 套，每套 {cols, rows, cells} */
+  customs: [],
 };
 
 function fmt(sec) {
@@ -637,26 +720,14 @@ const PRESETS = [
   { id: 'l4g', count: 4, cols: '1fr 1fr', rows: '1fr 1fr', cells: [{r:1,c:1},{r:1,c:2},{r:2,c:1},{r:2,c:2}] },
   { id: 'l4a', count: 4, cols: '1fr 1fr 1fr', rows: '1fr 1fr', cells: [{r:1,c:'1 / span 3'},{r:2,c:1},{r:2,c:2},{r:2,c:3}] },
   { id: 'l4v', count: 4, cols: '1fr', rows: 'repeat(4,1fr)', cells: [{r:1,c:1},{r:2,c:1},{r:3,c:1},{r:4,c:1}] },
-  { id: 'l5', count: 5, cols: '1fr 1fr 1fr', rows: '1fr 1fr', cells: [{r:1,c:1},{r:1,c:2},{r:2,c:1},{r:2,c:2},{r:2,c:3}] },
   { id: 'l6', count: 6, cols: '1fr 1fr 1fr', rows: '1fr 1fr', cells: [{r:1,c:1},{r:1,c:2},{r:1,c:3},{r:2,c:1},{r:2,c:2},{r:2,c:3}] },
 ];
 
-/* ============ 自定义布局逻辑 ============ */
-function saveCustom() {
-  try { localStorage.setItem(CONFIG.CUSTOM_KEY, JSON.stringify(state.custom)); } catch (e) {}
-}
-function loadCustom() {
-  try {
-    const raw = localStorage.getItem(CONFIG.CUSTOM_KEY);
-    if (raw) {
-      const c = JSON.parse(raw);
-      if (c && typeof c.cols === 'number' && typeof c.rows === 'number' && Array.isArray(c.cells)) {
-        state.custom = c;
-        return;
-      }
-    }
-  } catch (e) {}
-  state.custom = {
+/* ============ 自定义布局逻辑：最多 5 套 ============ */
+const CUSTOM_MAX = 5;
+
+function defaultCustom() {
+  return {
     cols: 2, rows: 4,
     cells: [
       { r: 1, c: 1, rs: 4, cs: 1 },
@@ -666,11 +737,54 @@ function loadCustom() {
     ]
   };
 }
-
-function buildCustomPreset() {
-  const c = state.custom;
+function normalizeCustom(c) {
+  if (!c || typeof c.cols !== 'number' || typeof c.rows !== 'number' || !Array.isArray(c.cells) || !c.cells.length) return null;
   return {
-    id: 'custom',
+    cols: Math.min(6, Math.max(1, c.cols | 0)),
+    rows: Math.min(6, Math.max(1, c.rows | 0)),
+    cells: c.cells.map(x => ({
+      r: Math.max(1, x.r | 0),
+      c: Math.max(1, x.c | 0),
+      rs: Math.max(1, (x.rs | 0) || 1),
+      cs: Math.max(1, (x.cs | 0) || 1),
+    })),
+  };
+}
+/* 存 5 套自定义：{v:2, list:[{cols,rows,cells}, ...]}；旧版单套对象会读成 list 里的一套 */
+function saveCustom() {
+  try { localStorage.setItem(CONFIG.CUSTOM_KEY, JSON.stringify({ v: 2, list: state.customs })); } catch (e) {}
+}
+/* 最后应用的布局 id：布局是"点一下就生效"的操作，不能等用户去按保存按钮 */
+function saveLayoutId(id) {
+  if (!id) return;
+  try { localStorage.setItem(CONFIG.LAYOUT_KEY, String(id)); } catch (e) {}
+}
+function savedLayoutId() {
+  try { return localStorage.getItem(CONFIG.LAYOUT_KEY) || ''; } catch (e) { return ''; }
+}
+function hasCustomCache() {
+  try { return !!localStorage.getItem(CONFIG.CUSTOM_KEY); } catch (e) { return false; }
+}
+function loadCustom() {
+  let list = null;
+  try {
+    const raw = localStorage.getItem(CONFIG.CUSTOM_KEY);
+    if (raw) {
+      const obj = JSON.parse(raw);
+      if (obj && Array.isArray(obj.list)) list = obj.list;
+      else if (obj && Array.isArray(obj.cells)) list = [obj];
+    }
+  } catch (e) {}
+  state.customs = (list || []).map(normalizeCustom).filter(Boolean).slice(0, CUSTOM_MAX);
+  /* 第一次用：给一套默认；已存过（哪怕为空）就按存档来，不再硬塞 */
+  if (!list) state.customs = [defaultCustom()];
+}
+
+function customPreset(layout, index) {
+  const c = layout || defaultCustom();
+  const i = typeof index === 'number' ? index : 0;
+  return {
+    id: 'custom' + i,
     count: c.cells.length,
     cols: `repeat(${c.cols}, 1fr)`,
     rows: `repeat(${c.rows}, 1fr)`,
@@ -680,21 +794,60 @@ function buildCustomPreset() {
     })),
   };
 }
+function customIndexOf(id) {
+  const m = /^custom(\d+)$/.exec(String(id || ''));
+  return m ? Number(m[1]) : -1;
+}
+function findCustomPreset(id) {
+  const i = customIndexOf(id);
+  if (i >= 0 && state.customs[i]) return customPreset(state.customs[i], i);
+  if (id === 'custom' && state.customs[0]) return customPreset(state.customs[0], 0);  // 旧记录
+  return null;
+}
 
 let cpDraft = null;
+let cpTarget = -1;
 
-function openCustomPanel() {
-  if (state.custom.cells.length === 0) {
-    state.custom = {
-      cols: 2, rows: 2,
-      cells: [{r:1,c:1,rs:1,cs:1},{r:1,c:2,rs:1,cs:1},{r:2,c:1,rs:1,cs:1},{r:2,c:2,rs:1,cs:1}]
-    };
+/* 启动时先把"上次用的布局"接回来：布局是点一下就生效的，不能指望用户记得按保存 */
+function restoreLayout() {
+  let id = savedLayoutId();
+  if (!id) return false;
+  if (id === 'custom') id = 'custom0';   // 旧版单套记录的 id
+  const cp = findCustomPreset(id);
+  if (cp) { applyPreset(cp); return true; }
+  const p = PRESETS.find(x => x.id === id);
+  if (!p) return false;
+  applyPreset(p);
+  return true;
+}
+
+/* target 传数字＝编辑第几套；forceNew 或当前用的不是自定义时＝新建一套 */
+function openCustomPanel(target, forceNew) {
+  cpTarget = typeof target === 'number' ? target : -1;
+  if (!forceNew && cpTarget < 0) {
+    const activeIdx = customIndexOf(state.curPreset && state.curPreset.id);
+    if (activeIdx >= 0 && state.customs[activeIdx]) cpTarget = activeIdx;
   }
-  cpDraft = JSON.parse(JSON.stringify(state.custom));
+  if (cpTarget >= 0 && !state.customs[cpTarget]) cpTarget = -1;
+  if (cpTarget < 0 && state.customs.length >= CUSTOM_MAX) {
+    toast('自定义布局最多 ' + CUSTOM_MAX + ' 套，先删掉一套再新建');
+    return;
+  }
+  const base = cpTarget >= 0 ? state.customs[cpTarget] : null;
+  cpDraft = base ? JSON.parse(JSON.stringify(base))
+    : { cols: 2, rows: 2, cells: [{r:1,c:1,rs:1,cs:1},{r:1,c:2,rs:1,cs:1},{r:2,c:1,rs:1,cs:1},{r:2,c:2,rs:1,cs:1}] };
   renderCpGrid();
   $('#cpCols').value = cpDraft.cols;
   $('#cpRows').value = cpDraft.rows;
+  updateCpMeta();
   $('#customMask').classList.add('show');
+}
+function updateCpMeta() {
+  const meta = $('#cpMeta');
+  if (!meta) return;
+  meta.textContent = cpTarget >= 0
+    ? '正在编辑第 ' + (cpTarget + 1) + ' 套（已存 ' + state.customs.length + '/' + CUSTOM_MAX + ' 套）'
+    : '新建一套（已存 ' + state.customs.length + '/' + CUSTOM_MAX + ' 套）';
 }
 
 function renderCpGrid() {
@@ -814,13 +967,20 @@ function applyCustomLayout() {
   if (totalCells < cpDraft.cols * cpDraft.rows) {
     if (!confirm('当前布局有空白区域，是否继续？')) return;
   }
-  state.custom = JSON.parse(JSON.stringify(cpDraft));
+  const lay = JSON.parse(JSON.stringify(cpDraft));
+  if (cpTarget >= 0) {
+    state.customs[cpTarget] = lay;
+  } else {
+    if (state.customs.length >= CUSTOM_MAX) { toast('自定义布局最多 ' + CUSTOM_MAX + ' 套，先删掉一套再新建'); return; }
+    state.customs.push(lay);
+    cpTarget = state.customs.length - 1;
+  }
   saveCustom();
-  applyPreset(buildCustomPreset());
+  applyPreset(customPreset(lay, cpTarget));
   renderPanel(); // 刷新预设面板，显示最新的自定义布局
   $('#customMask').classList.remove('show');
   $('#layoutMask').classList.remove('show');
-  toast('已应用自定义布局');
+  toast('已应用自定义布局 ' + (cpTarget + 1));
 }
 
 $('#cpCols').onchange = updateCustomGridSize;
@@ -845,13 +1005,26 @@ function refreshGlobalMuteIcon() {
   btn.innerHTML = allMuted ? ICON.mute : ICON.volume;
   btn.classList.toggle('off', allMuted || list.length === 0);
 }
+/* iOS 的硬规则：没有"用户激活"就解除静音，Safari 会直接把这条视频停掉。
+   页面上任何一次 muted=false 都可能触发这个，所以统一在这里判一下 */
+function canUnmuteNow() {
+  try {
+    const ua = navigator.userActivation;
+    if (ua && typeof ua.isActive === 'boolean') return !!ua.isActive;
+  } catch (e) {}
+  /* 浏览器不支持 userActivation：按老逻辑直接放行，避免永远没声音 */
+  return true;
+}
 function syncAudio(s) {
   if (s.media) {
     if (s.isMmSlot) {
-      /* 主次槽位：只有主窗出声，其余静音；不受网格全局静音/独享影响 */
-      const audible = !!s.__isMain && !s.muted && s.volume > 0;
-      s.media.muted = !audible;
-      s.media.volume = audible ? Math.max(0, Math.min(1, s.volume)) : 0;
+      /* 主次槽位：主窗按"要不要出声"直接设，其余一律静音。
+         不再猜"现在能不能解锁"——那种判断会把该有的声音默默压成静音（有画面没声音），
+         也让用户手动开声音时被拦回来 */
+      const wantAudible = !!s.__isMain && !s.muted && s.volume > 0;
+      s.media.muted = !wantAudible;
+      s.media.volume = wantAudible ? Math.max(0, Math.min(1, s.volume)) : 0;
+      if (wantAudible && !s.media.paused) s.media.__unlocked = true;
     } else {
       const m = computeMute(s);
       s.media.muted = m;
@@ -955,7 +1128,7 @@ function openMore(slot) {
 
   const items = [
     { icon: ICON.main, label: isMain ? '退出主窗' : '主窗口', on: isMain, cb: () => { toggleMain(slot); closeMore(); } },
-    { icon: ICON.full, label: '全屏', cb: () => { slot.enterFullscreen(); closeMore(); } },
+    { icon: ICON.full, label: '全屏', cb: () => { if (window.__mmImmersive && window.__mmImmersive.tryEnter(slot)) { closeMore(); return; } slot.enterFullscreen(); closeMore(); } },
     { txt: CONFIG.SPEEDS[slot.speedIdx] + '×', label: '倍速', cb: () => { slot.cycleSpeed(); closeMore(); } },
     { txt: '独', label: isSolo ? '取消独享' : '独享', on: isSolo, cb: () => { toggleSolo(slot); closeMore(); } },
     { icon: ICON.rotate, label: '旋转', cb: () => { slot.rotate(); closeMore(); } },
@@ -1058,6 +1231,12 @@ class Slot {
     this.el.innerHTML = SLOT_TPL;
 
     this._cache();
+    /* 窗口尺寸一变（转手机、换布局、进主次模式）就重算旋转后的尺寸，
+       以前只在按旋转那一下算一次，之后 px 尺寸就僵在那里，画面缩成一小块 */
+    if (window.ResizeObserver) {
+      this._ro = new ResizeObserver(() => this.fitRotated());
+      this._ro.observe(this.screen);
+    }
     this._bindUi();
     this._bindPointer();
     $('#stage').appendChild(this.el);
@@ -1134,6 +1313,7 @@ class Slot {
         this._clickTimer = null;
         const isIdle = this.el.classList.contains('idle');
         if (isIdle) activateSlot(this);
+        else if (this.isMmSlot) { showCtrl(this); } /* 主次里点已显示的画面：只续时，不立刻收起 */
         else { clearTimeout(this._idleTimer); this.el.classList.add('idle'); }
       }, CONFIG.CLICK_DELAY_MS);
     });
@@ -1303,6 +1483,20 @@ class Slot {
     }
   }
 
+  /* 挂载 hls.js 到指定媒体元素，失败返回 false */
+  _attachHls(media, url) {
+    if (this.hls) { try { this.hls.destroy(); } catch (e) {} this.hls = null; }
+    try {
+      const h = new window.Hls({ maxBufferLength: 30 });
+      this.hls = h;
+      h.loadSource(url);
+      h.attachMedia(media);
+      h.on(window.Hls.Events.ERROR, (e, data) => {
+        if (data && data.fatal) toast('流媒体加载失败：分片跨域或链接失效');
+      });
+      return true;
+    } catch (e) { toast('流媒体初始化失败'); return false; }
+  }
   load(opts) {
     const o = opts || {};
     const file = o.file || null;
@@ -1351,17 +1545,27 @@ class Slot {
       this.srcUrl = url;
       if (CONFIG.HLS_RE.test(url)) {
         if (window.Hls && window.Hls.isSupported()) {
-          try {
-            this.hls = new Hls({ maxBufferLength: 30 });
-            this.hls.loadSource(url);
-            this.hls.attachMedia(media);
-            this.hls.on(window.Hls.Events.ERROR, (e, data) => {
-              if (data && data.fatal) toast('流媒体加载失败：分片跨域或链接失效');
-            });
-          } catch (e) { toast('流媒体初始化失败'); return; }
-        } else if (!media.canPlayType('application/vnd.apple.mpegurl')) {
+          if (!this._attachHls(media, url)) return;
+        } else if (media.canPlayType('application/vnd.apple.mpegurl')) {
+          media.src = url;
+        } else if (typeof window.__ensureHls === 'function') {
+          /* 流媒体组件未就绪：先挂上播放器，等组件到位再接管，避免直接失败 */
+          const self = this;
+          toast('正在加载流媒体组件…');
+          window.__ensureHls().then(ok => {
+            if (self.media !== media) return;
+            if (ok && window.Hls && window.Hls.isSupported()) {
+              if (self._attachHls(media, url)) {
+                const p2 = media.play();
+                if (p2 && typeof p2.then === 'function') p2.catch(() => {});
+              }
+            } else {
+              toast('流媒体组件加载失败，请检查网络，或改用 MP4 链接');
+            }
+          });
+        } else {
           toast('hls.js 未加载，且浏览器不支持原生 HLS'); return;
-        } else { media.src = url; }
+        }
       } else { media.src = url; }
     }
 
@@ -1381,6 +1585,35 @@ class Slot {
     setTimeout(() => { if (this.media === media) this._syncRate(); }, 300);
   }
 
+  /* 原地换源：不新建媒体元素，只在同一个 video 上换 src。
+     iOS 上"已经播放过的元素"换源后仍然允许自动播放，而新建元素每次都会被策略拒掉，
+     这就是换台后有时没声音、有时停在暂停态（显示▶）的根源 */
+  switchSourceInPlace(url) {
+    const m = this.media;
+    if (!m || !url || !safeUrl(url)) return false;
+    const isAudio = CONFIG.AUDIO_RE.test(url);
+    if (isAudio !== this.isAudio) return false;
+    if (this.hls) { try { this.hls.destroy(); } catch (e) {} this.hls = null; }
+    try { m.pause(); } catch (e) {}
+    this.srcUrl = url;
+    this.objUrl = null;
+    this.name = url;
+    this.isAudio = isAudio;
+    if (CONFIG.HLS_RE.test(url) && window.Hls && window.Hls.isSupported()) {
+      try { m.removeAttribute('src'); } catch (e) {}
+      if (!this._attachHls(m, url)) return false;
+    } else {
+      /* 直接换 src 就会隐式重新加载；不要先清空 src 再 load，否则会触发一次假的 error 提示 */
+      m.src = url;
+    }
+    m.loop = false;
+    try { m.currentTime = 0; } catch (e) {}
+    this._syncRate();
+    if (this.audioCard) this.audioCard.style.display = isAudio ? 'flex' : 'none';
+    if (this.audioName) this.audioName.textContent = this.name || '';
+    return true;
+  }
+
   close() {
     this.toggleVolPopup(false);
     this._teardownMedia();
@@ -1395,8 +1628,13 @@ class Slot {
 
   togglePlay() {
     if (!this.media) { openModal(this); return; }
-    if (this.media.paused) this.media.play().catch(() => {});
-    else this.media.pause();
+    if (this.media.paused) {
+      this._userPaused = false;
+      this.media.play().catch(() => {});
+    } else {
+      this._userPaused = true;
+      this.media.pause();
+    }
   }
 
   seekBy(d) {
@@ -1423,24 +1661,34 @@ class Slot {
     requestAnimationFrame(() => this.fitRotated());
   }
 
-  /* 旋转 90/270 后保持原比例，在可用区域内等比最大化填充，消除大片留白 */
+  /* 旋转 90/270 后按"旋转后的画面比例"在窗口里等比最大化：
+     竖版视频转成横版，就该把宽度用满，而不是继续按竖版去留大片黑边 */
   fitRotated() {
-    if (!this.media) return;
     const m = this.media;
-    if (this.fitCover || this.rotation === 0 || this.rotation === 180) {
-      m.style.width = ''; m.style.height = ''; return;
+    if (!m) return;
+    /* 0/180 度不需要额外尺寸，交给 object-fit */
+    if (this.rotation === 0 || this.rotation === 180) {
+      m.style.width = ''; m.style.height = '';
+      return;
     }
     const vw = m.videoWidth, vh = m.videoHeight;
-    if (!vw || !vh) return;
+    if (!vw || !vh) return;                       /* 元数据还没到，等 loadedmetadata 再算 */
     const box = this.screen.getBoundingClientRect();
-    if (!box.width || !box.height) return;
-    const visRatio = vh / vw; /* 旋转后视觉宽/高 = 原高/原宽 */
+    const w = Math.floor(box.width), h = Math.floor(box.height);
+    if (w < 2 || h < 2) return;
+    /* 旋转 90/270：布局宽 = 视觉高，布局高 = 视觉宽 */
+    if (this.fitCover) {
+      /* 铺满：视觉尺寸直接等于窗口，多出来的交给 object-fit 裁掉 */
+      m.style.width = h + 'px';
+      m.style.height = w + 'px';
+      return;
+    }
+    const visRatio = vh / vw;                     /* 旋转后 视觉宽/视觉高 */
     let visW, visH;
-    if (box.width / box.height > visRatio) { visH = box.height; visW = box.height * visRatio; }
-    else { visW = box.width; visH = box.width / visRatio; }
-    /* 旋转 90/270 后视觉宽高互换：layout 宽=视觉高，layout 高=视觉宽 */
-    m.style.width = visH + 'px';
-    m.style.height = visW + 'px';
+    if (w / h > visRatio) { visH = h; visW = h * visRatio; }   /* 窗口更宽 → 用满高 */
+    else { visW = w; visH = w / visRatio; }                    /* 窗口更高 → 用满宽 */
+    m.style.width = Math.round(visH) + 'px';
+    m.style.height = Math.round(visW) + 'px';
   }
 
   toggleFit() {
@@ -1489,7 +1737,7 @@ class Slot {
     this.el.classList.add('active');
     showCtrl(this);
     const req = this.el.requestFullscreen || this.el.webkitRequestFullscreen;
-    if (req) { try { req.call(this.el); } catch (e) {} }
+    if (req) { try { const p = req.call(this.el); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
     this.el.classList.add('fs');
   }
 
@@ -1538,9 +1786,12 @@ function visibleSlots() {
   return state.slots.filter(s => s.el.style.display !== 'none');
 }
 
+/* 初始化期间会先套一次默认布局，那一次不能写进"最后布局"，否则会把用户记录冲掉 */
+let layoutLocked = true;
 function applyPreset(p) {
   if (!p) return;
   state.curPreset = p;
+  if (!layoutLocked) saveLayoutId(p.id);
   state.mainSlot = null;
   ensureSlots(p.count);
 
@@ -1692,13 +1943,15 @@ function parseLinks(text) {
 }
 /* 多条导入：主次模式全加到候选；网格模式填当前路，多的自动找空格 */
 function loadManyLinks(target, urls) {
-  if (!target || !urls.length) return;
-  if (target.__mm) { urls.forEach(u => target.load({ url: u })); return; }
+  if (!target || !urls.length) return null;
+  if (target.__mm) { urls.forEach(u => target.load({ url: u })); return { loaded: urls.length, dropped: 0 }; }
   target.load({ url: urls[0] });
+  let loaded = 1, dropped = 0;
   urls.slice(1).forEach(u => {
     const empty = state.slots.find(s => !s.media && s.el.style.display !== 'none' && s !== target);
-    if (empty) empty.load({ url: u });
+    if (empty) { empty.load({ url: u }); loaded++; } else dropped++;
   });
+  return { loaded, dropped };
 }
 function closeModal() {
   $('#modalMask').classList.remove('show');
@@ -1713,10 +1966,12 @@ $('#fileInput').onchange = e => {
       files.forEach(f => t.load({ file: f }));
     } else {
       t.load({ file: files[0] });
+      let dropped = 0;
       files.slice(1).forEach(f => {
         const empty = state.slots.find(s => !s.media && s.el.style.display !== 'none' && s !== t);
-        if (empty) empty.load({ file: f });
+        if (empty) empty.load({ file: f }); else dropped++;
       });
+      if (dropped) toast('已载入 ' + (files.length - dropped) + ' 个文件，' + dropped + ' 个没有空窗口，未载入');
     }
   }
   closeModal();
@@ -1728,8 +1983,9 @@ $('#confirmLink').onclick = () => {
   const urls = parseLinks(raw);
   if (!urls.length) { toast('仅支持 http/https 链接'); return; }
   const target = state.modalTarget;
-  loadManyLinks(target, urls);
-  if (urls.length > 1) toast('已导入 ' + urls.length + ' 条链接');
+  const r = loadManyLinks(target, urls);
+  if (r && r.dropped) toast('已导入 ' + r.loaded + ' 条，' + r.dropped + ' 条没有空窗口，未导入');
+  else if (urls.length > 1) toast('已导入 ' + urls.length + ' 条链接');
   closeModal();
 };
 /* 文本框随内容自动变高（最多 3 行左右），多条粘贴一眼能看全 */
@@ -1752,34 +2008,22 @@ $('#pasteLink').onclick = async () => {
   const urls = parseLinks(text);
   if (!urls.length) { toast('剪贴板里没有可播放的链接'); return; }
   const target = state.modalTarget;
-  loadManyLinks(target, urls);
-  if (urls.length > 1) toast('已导入 ' + urls.length + ' 条链接');
+  const r = loadManyLinks(target, urls);
+  if (r && r.dropped) toast('已导入 ' + r.loaded + ' 条，' + r.dropped + ' 条没有空窗口，未导入');
+  else if (urls.length > 1) toast('已导入 ' + urls.length + ' 条链接');
   closeModal();
 };
 $('#cancelModal').onclick = closeModal;
 $('#modalMask').onclick = e => { if (e.target === $('#modalMask')) closeModal(); };
 
-// 渲染预设面板（增加了把自定义布局作为预设的一项）
+// 渲染预设面板：内置预设 + 已存的每套自定义 + 新建入口
 function renderPanel() {
   const grid = $('#lpGrid');
   grid.innerHTML = '';
-  
-  // 将当前的自定义布局作为额外的一项加进列表
-  const customPresetItem = {
-    id: 'custom',
-    count: state.custom.cells.length,
-    cols: `repeat(${state.custom.cols}, 1fr)`,
-    rows: `repeat(${state.custom.rows}, 1fr)`,
-    cells: state.custom.cells.map(c => ({
-      r: c.r + ' / span ' + c.rs,
-      c: c.c + ' / span ' + c.cs
-    }))
-  };
 
-  const list = [...PRESETS, customPresetItem].filter(p => !state.filterCount || p.count === state.filterCount);
-  list.forEach(p => {
-    const item = document.createElement('div');
-    item.className = 'lp-item' + (state.curPreset && p.id === state.curPreset.id ? ' on' : '');
+  const makeItem = p => {
+    const el = document.createElement('div');
+    el.className = 'lp-item' + (state.curPreset && p.id === state.curPreset.id ? ' on' : '');
     const thumb = document.createElement('div');
     thumb.className = 'lp-thumb';
     thumb.style.gridTemplateColumns = p.cols;
@@ -1793,17 +2037,65 @@ function renderPanel() {
     const cnt = document.createElement('div');
     cnt.className = 'lp-count';
     cnt.textContent = p.count;
-    item.appendChild(thumb); item.appendChild(cnt);
-    item.onclick = () => { 
-      if (p.id === 'custom') {
-        applyPreset(buildCustomPreset());
-      } else {
-        applyPreset(p); 
-      }
-      closeLayout(); 
-    };
-    grid.appendChild(item);
+    el.appendChild(thumb); el.appendChild(cnt);
+    return el;
+  };
+
+  const addBadge = (el, text, cb, extra) => {
+    const b = document.createElement('div');
+    b.textContent = text;
+    b.style.cssText = 'position:absolute;top:2px;right:2px;width:18px;height:18px;line-height:18px;'
+      + 'text-align:center;border-radius:50%;font-size:12px;background:rgba(0,0,0,.55);color:#fff;z-index:5;'
+      + (extra || '');
+    b.onclick = e => { e.stopPropagation(); cb(); };
+    el.appendChild(b);
+  };
+
+  PRESETS.filter(p => !state.filterCount || p.count === state.filterCount).forEach(p => {
+    const el = makeItem(p);
+    el.onclick = () => { applyPreset(p); closeLayout(); };
+    grid.appendChild(el);
   });
+
+  /* 自定义布局：不受上方数量筛选影响，始终显示 */
+  state.customs.forEach((c, i) => {
+    const el = makeItem(customPreset(c, i));
+    el.onclick = () => { applyPreset(customPreset(c, i)); closeLayout(); };
+    addBadge(el, '✎', () => openCustomPanel(i), 'right:22px;background:rgba(30,80,140,.75);');
+    addBadge(el, '✕', () => removeCustom(i), 'background:rgba(120,20,20,.75);');
+    grid.appendChild(el);
+  });
+
+  /* 新建一套：满 5 套时置灰，点它会给出提示 */
+  const addEl = document.createElement('div');
+  addEl.className = 'lp-item';
+  addEl.style.display = 'flex';
+  addEl.style.alignItems = 'center';
+  addEl.style.justifyContent = 'center';
+  addEl.style.fontSize = '22px';
+  addEl.style.color = 'var(--text)';
+  addEl.style.opacity = state.customs.length >= CUSTOM_MAX ? '.35' : '1';
+  addEl.textContent = '+';
+  addEl.title = '新建一套自定义布局';
+  addEl.onclick = () => openCustomPanel(undefined, true);
+  grid.appendChild(addEl);
+}
+
+function removeCustom(i) {
+  if (!state.customs[i]) return;
+  if (!confirm('删除自定义布局 ' + (i + 1) + '？')) return;
+  const activeIdx = customIndexOf(state.curPreset && state.curPreset.id);
+  state.customs.splice(i, 1);
+  saveCustom();
+  if (activeIdx === i) {
+    /* 删掉的正是当前在用的：退回第一个预设，避免指向不存在的布局 */
+    applyPreset(PRESETS[0]);
+  } else if (activeIdx > i) {
+    /* 后面的序号整体前移，当前那套的 id 跟着改 */
+    applyPreset(customPreset(state.customs[activeIdx - 1], activeIdx - 1));
+  }
+  renderPanel();
+  toast('已删除自定义布局 ' + (i + 1));
 }
 
 function openLayout() { renderPanel(); $('#layoutMask').classList.add('show'); }
@@ -1844,7 +2136,12 @@ $('#bLayout').onclick = openLayout;
 $('#bPlay').onclick = async () => {
   const list = state.slots.filter(s => s.media);
   if (!list.length) { toast('还没有加载任何视频'); return; }
-  await Promise.allSettled(list.map(s => s.media.play()));
+  const res = await Promise.allSettled(list.map(s => {
+    if (s.media.ended) { try { s.media.currentTime = 0; } catch (e) {} }
+    return s.media.play();
+  }));
+  const bad = res.filter(r => r.status === 'rejected').length;
+  if (bad) toast(bad + ' 路未能自动播放，请点一下对应画面');
   refreshWakeLock();
 };
 $('#bPause').onclick = () => {
@@ -1891,7 +2188,8 @@ function saveSession() {
       version: CONFIG.SAVE_VERSION,
       presetId: state.curPreset ? state.curPreset.id : PRESETS[0].id,
       globalMuted: state.globalMuted,
-      custom: state.custom,
+      customs: state.customs,
+      custom: state.customs[0] || null,
       items,
     }));
     toast('已保存布局、标题、链接和进度');
@@ -1906,16 +2204,24 @@ function restoreSession() {
   } catch (e) { return; }
   if (!data || data.version !== CONFIG.SAVE_VERSION) return;
 
-  if (data.custom) {
-    state.custom = data.custom;
-    saveCustom();
+  /* 自定义网格以 CUSTOM_KEY 为准：布局面板每次应用都会写它，永远比"保存"时的快照新。
+     只有这份缓存完全不存在时，才退回用存档里的快照（兼容旧档：custom 单套 / customs 多套） */
+  if (!hasCustomCache()) {
+    const legacy = Array.isArray(data.customs) ? data.customs : (data.custom ? [data.custom] : null);
+    const list = (legacy || []).map(normalizeCustom).filter(Boolean).slice(0, CUSTOM_MAX);
+    if (list.length) { state.customs = list; saveCustom(); }
   }
 
-  let p = PRESETS.find(x => x.id === data.presetId);
-  if (data.presetId === 'custom') p = buildCustomPreset();
-  if (!p) p = PRESETS[0];
-  applyPreset(p);
+  /* 布局：优先用"最后应用的那套"（点一下就记下），存档里的 presetId 只在前者缺失时兜底 */
+  if (!savedLayoutId()) {
+    let p = findCustomPreset(data.presetId);
+    if (!p) p = PRESETS.find(x => x.id === data.presetId);
+    if (!p) p = PRESETS[0];
+    applyPreset(p);
+  }
   if (typeof data.globalMuted === 'boolean') state.globalMuted = data.globalMuted;
+
+  ensureSlots((data.items || []).reduce((mx, it) => Math.max(mx, (it.index || 0) + 1), 0));
 
   (data.items || []).forEach(it => {
     const slot = state.slots[it.index];
@@ -1933,14 +2239,22 @@ function restoreSession() {
       },
     });
   });
+  /* 装完再套一次当前布局：把为存档临时补出来的空槽位收回去，不多出 "+" 占位 */
+  if (state.curPreset) applyPreset(state.curPreset);
   syncAllAudio();
+  /* 恢复后被自动播放策略拦下（iOS 首次打开/无手势场景）时给一次明确指引，避免以为页面卡住 */
+  setTimeout(() => {
+    const stuck = state.slots.filter(s => s.media && s.media.readyState >= 2 && s.media.paused && !s.media.ended);
+    if (stuck.length) toast('已恢复 ' + stuck.length + ' 路，点画面或「全部播放」开始');
+  }, 1400);
 }
 
 function clearSession() {
+  /* 只清存档，不动正在播的画面：清空保存 ≠ 清空当前四路 */
   try { localStorage.removeItem(CONFIG.SAVE_KEY); } catch (e) {}
   state.soloSlot = null;
-  state.slots.forEach(s => s.close());
-  toast('已清空保存');
+  syncAllAudio();
+  toast('已清空保存的会话');
 }
 $('#bSave').onclick = saveSession;
 $('#bClear').onclick = clearSession;
@@ -2013,6 +2327,9 @@ applyPreset(PRESETS[0]);
 refreshGlobalMuteIcon();
 refreshCloseBtn();
 restoreSession();
+/* 布局放在最后套：先把各路链接装进槽位，再按上次的布局决定显示几个，避免少装路 */
+restoreLayout();
+layoutLocked = false;
 handleUrlParams();
 window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated && s.fitRotated()));
 </script>
@@ -2030,67 +2347,149 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
      滚过一张卡的长度就把队首卡片挪到队尾，视觉上无缝循环，卡片数量恒定 = 视频数量 */
   let rafId = null, lastT = 0, hold = false, stepSize = 0, scrollPos = 0;
 
+  /* 候选列表内部轨道：卡片全部放进 .mm-track，滚动靠 transform 位移。
+     不用原生 scrollTop/scrollLeft 的原因：原生滚动值会被取整、回读失真，
+     竖排（iOS 上尤其）还会被 clamp 到边界，导致"上下不循环 + 轻微抖动" */
+  let trackEl = null;
+  function ensureTrack() {
+    if (!trackEl || !trackEl.isConnected) {
+      trackEl = document.createElement('div');
+      trackEl.className = 'mm-track';
+      listEl.innerHTML = '';
+      listEl.appendChild(trackEl);
+    }
+    return trackEl;
+  }
+
   function isVertical() {
     return stage.classList.contains('por-right') || stage.classList.contains('por-left')
       || stage.classList.contains('lan-left') || stage.classList.contains('lan-right');
   }
 
   function realCards() {
-    return [...listEl.querySelectorAll('.mm-card')];
+    return [...ensureTrack().querySelectorAll('.mm-card')];
   }
 
-  /* 一张卡片 + 间距的长度（用 rect 取亚像素差，避免逐次累加产生抖动） */
+  /* ---------- 候选轨道几何：量一次，滚动循环全用缓存 ----------
+     每张卡的轴向长度存在 card.__len，卡与卡之间的间距存在 geoGap。
+     以前每挪一次卡就重新量一遍布局（getBoundingClientRect），iOS 上一次强制布局就是一次掉帧，
+     一秒一次卡顿感就是这么来的。现在循环里只做加减法，一帧都不读布局。 */
+  let geoGap = 0, geoTotal = 0, geoBox = 0;
+
   function measureStep() {
-    const cards = realCards();
-    if (cards.length < 2) { stepSize = 0; return; }
-    const a = cards[0].getBoundingClientRect();
-    const b = cards[1].getBoundingClientRect();
-    const d = isVertical() ? (b.top - a.top) : (b.left - a.left);
-    stepSize = (isFinite(d) && d >= 1) ? d : 0;
+    const t = ensureTrack();
+    const cards = [...t.children];
+    stepSize = 0;
+    if (!cards.length) { geoGap = 0; geoTotal = 0; return; }
+    const vertical = isVertical();
+    /* 以轨道自身矩形为原点：轨道带 transform，轨道与卡一起位移，差值恒定，不受滚动位置影响 */
+    const base = t.getBoundingClientRect();
+    let gap = 0, prevStart = 0, prevLen = 0, end = 0;
+    for (let i = 0; i < cards.length; i++) {
+      const r = cards[i].getBoundingClientRect();
+      const len = vertical ? r.height : r.width;
+      const start = vertical ? (r.top - base.top) : (r.left - base.left);
+      if (i === 0) { prevStart = start; prevLen = len; }
+      else {
+        if (!gap) { const g = start - prevStart - prevLen; if (g > 0.5) gap = g; }
+        prevStart = start; prevLen = len;
+      }
+      cards[i].__len = len;
+      end = start + len;
+    }
+    geoGap = gap;
+    geoTotal = end;
+    geoBox = vertical ? listEl.clientHeight : listEl.clientWidth;
+    stepSize = (cards[0].__len || 0) + geoGap;
+    if (!(stepSize >= 1)) stepSize = 0;
   }
 
-  /* 候选是否超出候选框：结果缓存，避免每帧读 scrollHeight 触发重排 */
+  /* 队首那张的步长：长度 + 间距，全从缓存取 */
+  function headStep(prev) {
+    const f = ensureTrack().firstElementChild;
+    const len = f && f.__len ? f.__len : (prev || stepSize);
+    const s = len + geoGap;
+    return s >= 1 ? s : (prev || 0);
+  }
+
+  /* 候选是否超出候选框：用缓存总长度对比，不再碰轨道布局 */
   let hasOverflow = false;
-  function contentOverflow(refresh) {
-    if (refresh || !hasOverflow) {
-      const box = isVertical() ? listEl.clientHeight : listEl.clientWidth;
-      const total = isVertical() ? listEl.scrollHeight : listEl.scrollWidth;
-      hasOverflow = total > box + 1;
-    }
+  function refreshOverflow() {
+    const t = ensureTrack();
+    if (!geoTotal && t.children.length) measureStep();
+    geoBox = isVertical() ? listEl.clientHeight : listEl.clientWidth;
+    /* 候选没占满候选框时绝不滚动（留 2px 容差，避免圆角/取整造成的假溢出） */
+    hasOverflow = t.children.length > 0 && geoTotal > geoBox + 2;
     return hasOverflow;
   }
 
-  /* 队首挪队尾：卡片与视频实例数量都不变，所以永远不会出现空占位 */
+  /* 位移写进 transform：合成层完成，不触发重排，也不受滚动值取整影响 */
+  function applyShift() {
+    const t = ensureTrack();
+    const v = (-scrollPos).toFixed(2);
+    t.style.transform = isVertical() ? 'translate3d(0,' + v + 'px,0)' : 'translate3d(' + v + 'px,0,0)';
+  }
+
+  /* 队首挪队尾 / 队尾挪队首：卡片与视频实例数量都不变，永远不会出现空占位 */
   function rotateHead() {
-    const first = listEl.firstElementChild;
+    const t = ensureTrack();
+    const first = t.firstElementChild;
     if (!first) return false;
-    listEl.appendChild(first);
+    t.appendChild(first);
+    return true;
+  }
+  function rotateTail() {
+    const t = ensureTrack();
+    const last = t.lastElementChild;
+    if (!last) return false;
+    t.insertBefore(last, t.firstElementChild);
     return true;
   }
 
   /* 构建/重建滚动：只有"开了自动滚动 + 候选真的超出候选框"才滚 */
   function buildLoop() {
     measureStep();
-    if (!mmState.scrollOn || !contentOverflow(true)) { scrollPos = 0; return; }
-    requestAnimationFrame(() => { measureStep(); scrollPos = 0; });
+    scrollPos = 0;
+    applyShift();
+    if (!mmState.scrollOn || !refreshOverflow()) return;
+    /* 卡片尺寸是异步到位的（宽高比要等元数据），补量一次即可 */
+    requestAnimationFrame(() => { if (!geoTotal) measureStep(); });
   }
+  /* 把位移收进 [0, stepSize)：超了挪队首，负了从队尾补。全程零布局读取 */
   function normalizeScroll() {
-    let guard = 0;
     measureStep();
-    const read = () => isVertical() ? listEl.scrollTop : listEl.scrollLeft;
-    while (stepSize > 0 && read() >= stepSize && guard++ < 60) {
-      if (!rotateHead()) break;
+    if (stepSize <= 0) { scrollPos = 0; applyShift(); return; }
+    let guard = 0;
+    while (scrollPos >= stepSize && guard++ < 60) {
       const s = stepSize;
-      if (isVertical()) listEl.scrollTop -= s; else listEl.scrollLeft -= s;
-      measureStep();
+      if (!rotateHead()) { scrollPos = 0; break; }
+      scrollPos -= s;
+      stepSize = headStep(s);
+      if (stepSize <= 0) break;
     }
-    scrollPos = Math.max(0, read());
+    while (scrollPos < 0 && guard++ < 60) {
+      const last = ensureTrack().lastElementChild;
+      const s = (last && last.__len ? last.__len : stepSize) + geoGap;
+      if (s <= 0 || !rotateTail()) { scrollPos = 0; break; }
+      scrollPos += s;
+      stepSize = headStep(s);
+    }
+    if (scrollPos < 0) scrollPos = 0;
+    applyShift();
   }
-  function loopFrame(t) {
-    rafId = requestAnimationFrame(loopFrame);
-    if (!mmState.scrollOn || hold || !root.classList.contains('show')) { lastT = t; return; }
-    const dt = Math.min(64, lastT ? t - lastT : 16); lastT = t;
-    if (!contentOverflow()) return;
+  /* 一批卡片同时到元数据时，合并成每帧最多量一次，避免批量强制布局把帧打爆 */
+  let measureTicket = 0;
+  function scheduleMeasure() {
+    if (measureTicket) return;
+    measureTicket = requestAnimationFrame(() => {
+      measureTicket = 0;
+      measureStep();
+      refreshOverflow();
+      if (mmState.scrollOn) normalizeScroll();
+    });
+  }
+  function stepScroll(dt) {
+    if (!hasOverflow) return;
     if (stepSize <= 0) { measureStep(); if (stepSize <= 0) return; }
     scrollPos += mmState.scrollSpeed * 0.55 * (dt / 16.67);
     let guard = 0;
@@ -2098,28 +2497,87 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
       const s = stepSize;
       if (!rotateHead()) { scrollPos = 0; break; }
       scrollPos -= s;
-      measureStep();
+      stepSize = headStep(s);
       if (stepSize <= 0) { scrollPos = 0; break; }
     }
-    if (isVertical()) { listEl.scrollTop = scrollPos; scrollPos = listEl.scrollTop; }
-    else { listEl.scrollLeft = scrollPos; scrollPos = listEl.scrollLeft; }
+    applyShift();
   }
+  function loopFrame(t) {
+    rafId = requestAnimationFrame(loopFrame);
+    if (!mmState.scrollOn || hold || !root.classList.contains('show')) { lastT = t; return; }
+    const dt = Math.min(64, lastT ? t - lastT : 16); lastT = t;
+    if (!hasOverflow) return;
+    stepScroll(dt);
+  }
+  let fallbackTimer = null;
   function startAutoScroll() {
     stopAutoScroll();
     if (!mmState.scrollOn) return;
     normalizeScroll();
     lastT = 0;
     rafId = requestAnimationFrame(loopFrame);
+    /* 兜底：rAF 在低电量模式/刚回前台时会被节流甚至停掉，用定时器接着推，滚动不会卡住 */
+    clearInterval(fallbackTimer);
+    fallbackTimer = setInterval(() => {
+      if (!mmState.scrollOn || hold || !root.classList.contains('show')) return;
+      if (lastT && performance.now() - lastT < 300) return;
+      if (!hasOverflow) return;
+      stepScroll(80);
+    }, 80);
   }
-  function stopAutoScroll() { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
-  listEl.addEventListener('pointerdown', () => { hold = true; });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
-    listEl.addEventListener(ev, () => { hold = false; startAutoScroll(); }));
+  function stopAutoScroll() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
+  }
+
+  /* 手指拖动候选：直接改位移量，两个方向都能循环，松手后接着自动滚 */
+  let dragX = 0, dragY = 0, dragBase = 0, dragging = false;
+  listEl.addEventListener('pointerdown', e => {
+    /* 候选没超出候选框时不拖动、不循环，画面静止（避免占位没满还在滚） */
+    if (!hasOverflow) { hold = false; dragging = false; return; }
+    hold = true; dragging = true; dragBase = scrollPos;
+    dragX = e.clientX || 0; dragY = e.clientY || 0;
+  });
+  listEl.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const d = isVertical() ? ((e.clientY || 0) - dragY) : ((e.clientX || 0) - dragX);
+    if (!d) return;
+    dragX = e.clientX || 0; dragY = e.clientY || 0;
+    if (stepSize <= 0) measureStep();
+    if (stepSize <= 0) return;
+    scrollPos -= d;
+    let guard = 0;
+    while (scrollPos >= stepSize && guard++ < 60) {
+      const s = stepSize;
+      if (!rotateHead()) { scrollPos = 0; break; }
+      scrollPos -= s;
+      stepSize = headStep(s);
+      if (stepSize <= 0) break;
+    }
+    while (scrollPos < 0 && guard++ < 60) {
+      const last = ensureTrack().lastElementChild;
+      const s = (last && last.__len ? last.__len : stepSize) + geoGap;
+      if (s <= 0 || !rotateTail()) { scrollPos = 0; break; }
+      scrollPos += s;
+      stepSize = headStep(s);
+    }
+    if (scrollPos < 0) scrollPos = 0;
+    dragBase = scrollPos;
+    applyShift();
+  });
+  function endDrag() {
+    if (!dragging) { hold = false; return; }
+    dragging = false; hold = false;
+    startAutoScroll();
+  }
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => listEl.addEventListener(ev, endDrag));
 
   const mmState = {
     porPos: 'right', lanPos: 'bottom', size: 'standard',
     showProgress: true, audioFollowMain: true, loop: true,
     active: 0, editMode: false, videos: [], scrollOn: false, scrollSpeed: 3,
+    /* 主窗控制条：默认隐藏，轻点才出现；设置里打开「主窗控制条」才自动弹出 */
+    ctrlAuto: false,
     /* 主次整套模式的音量状态：换主窗 / 切候选时沿用，不会掉回静音 */
     muted: true, volume: 1
   };
@@ -2134,6 +2592,26 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
   function srcOf(slot) { return slot.srcUrl || slot.objUrl || (slot.media && slot.media.currentSrc) || ''; }
   function nameOf(slot) { return slot.titleOverride || slot.name || slot.srcUrl || '未命名'; }
 
+  /* 主次主窗的控制条：显示后 6 秒自动收起，点一下就重新计时，按住时不收 */
+  const MM_CTRL_HIDE_MS = 6000;
+  let mmCtrlSuppress = false;
+  function armMainCtrlIdle() {
+    const s = mainSlot;
+    if (!s || !s.el) return;
+    if (mmCtrlSuppress) { clearTimeout(s._idleTimer); s.el.classList.add('idle'); return; }
+    /* 手动模式（默认）：不主动弹控制条，也不打断用户刚唤出的那条，只负责续时 */
+    if (!mmState.ctrlAuto) {
+      if (!s.el.classList.contains('idle')) {
+        clearTimeout(s._idleTimer);
+        s._idleTimer = setTimeout(() => s.el.classList.add('idle'), MM_CTRL_HIDE_MS);
+      }
+      return;
+    }
+    s.el.classList.remove('idle');
+    clearTimeout(s._idleTimer);
+    s._idleTimer = setTimeout(() => s.el.classList.add('idle'), MM_CTRL_HIDE_MS);
+  }
+
   /* 主窗挂载：只显示当前槽位，其余主次槽位全部隐藏，避免多窗堆叠分格 */
   function mountMain(slot) {
     if (!slot) return;
@@ -2144,26 +2622,38 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     mainWrap.appendChild(slot.el);
     slot.el.style.gridRow = '';
     slot.el.style.gridColumn = '';
-    slot.el.classList.remove('idle');
+    /* 控制条默认不出现：只有设置里打开“主窗控制条”才自动弹、几秒后自己收；
+       否则一律先收起，轻点画面再唤出（不再每换一个视频就闪一条控制栏） */
+    clearTimeout(slot._idleTimer);
+    if (mmState.ctrlAuto) {
+      slot.el.classList.remove('idle');
+      slot._idleTimer = setTimeout(() => {
+        if (mainSlot && mainSlot.el) mainSlot.el.classList.add('idle');
+      }, MM_CTRL_HIDE_MS);
+    } else {
+      slot.el.classList.add('idle');
+    }
     state.slots.forEach(s => s.el.classList.remove('active'));
     slot.el.classList.add('active');
     mainSlot = slot;
+    /* 刚挂上来这一两秒播放器还在起播，别把"暂时没播"当成被系统挂起，否则候选会白让路 */
+    slot._switching = true;
+    setTimeout(() => { slot._switching = false; }, 1200);
     /* 换主窗沿用主次全局音量，避免切过去后取消静音也没声音 */
     applyMmAudio();
     syncAudio(slot);
-    /* 非主窗槽位：最近看过的 3 路保留媒体（切回去立刻有画面），更早的卸掉释放解码器 */
-    const li = mmKeeplist.indexOf(slot);
-    if (li >= 0) mmKeeplist.splice(li, 1);
-    mmKeeplist.unshift(slot);
+    /* 其余各路一律保留媒体、继续在后台静音播着：
+       切过去时只要"迁移 + 改 muted"，完全不需要重新 play，也就不会出现有画面没声音、停在暂停态。
+       以前会卸载靠后几路来省解码，代价就是切回去要重建媒体、重新申请播放许可，失败率很高 */
     mmState.videos.forEach(v => {
       if (!v.slot || v.slot === slot) return;
-      const keep = mmKeeplist.indexOf(v.slot);
-      if (keep < 0 || keep >= 3) unloadSlot(v.slot);
-      else if (v.slot.media && !v.slot.media.paused) v.slot.media.pause();
+      if (v.slot.media) v.slot.media.muted = true;
     });
     markMainAudio();
+    /* 主窗挂上后重新计时：控制条几秒后自动隐藏，不点击也会收起 */
+    armMainCtrlIdle();
     /* 槽位迁入主窗后等布局就绪，按旋转角度重算等比尺寸 */
-    requestAnimationFrame(() => slot.fitRotated && slot.fitRotated());
+    requestAnimationFrame(() => { slot.fitRotated && slot.fitRotated(); armMainCtrlIdle(); });
   }
 
   /* 主次内部音量：只有主窗那一路出声，切走后自动静音 */
@@ -2188,7 +2678,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     if (mainSlot) {
       mmState.volume = mainSlot.volume;
       mmState.muted = mainSlot.muted || mainSlot.volume <= 0;
-      if (mainSlot.el && mainSlot.el.classList) mainSlot.el.classList.remove('idle');
+      if (mainSlot.el && mainSlot.el.classList) armMainCtrlIdle();
     }
     markMainAudio();
     applyMmAudio();
@@ -2221,15 +2711,19 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
 
   /* 延迟加载：候选项只在成为主窗那一刻才开始拉流解码 */
   function ensureSlotLoaded(slot) {
-    if (!slot || slot.media || !slot._pendingOpts) return;
-    const opts = slot._pendingOpts;
+    if (!slot || slot.media) return;
+    /* _pendingOpts 被清掉时兜一个：只要还记得源地址就重新拉，别让主窗空着 */
+    let opts = slot._pendingOpts;
+    if (!opts && slot.srcUrl) opts = { url: slot.srcUrl, title: slot.titleOverride || slot.name };
+    if (!opts) return;
     slot._pendingOpts = null;
     slot.load(opts);
     if (slot.media) {
-      slot.media.pause();
-      slot.muted = mmState.muted;
-      slot.volume = mmState.volume;
-      if (slot.volRange) slot.volRange.value = mmState.volume;
+      slot.muted = true;
+      slot.volume = 0;
+      /* 先在后台静音播着：切到主窗时只要 seek + 解除静音，不用重新 play，
+         这样 iOS 不会因为"新元素/换源要重新授权"把画面停住 */
+      try { const p = slot.media.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
     }
   }
 
@@ -2267,7 +2761,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     stage.classList.add('size-' + mmState.size);
     measureStep();
     /* 尺寸/方向变化后重新量一张卡的长度，滚动接着走 */
-    if (listEl.children.length) {
+    if (realCards().length) {
       buildLoop();
       startAutoScroll();
     }
@@ -2306,53 +2800,95 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
   }
 
   /* 候选预览只让当前可见的几条在解码，滑出视野就暂停，避免七八路同时解码把手机拖崩 */
-  let cardObserver = null;
+  /* 候选一律真播放，但只让框内前几路在解码，其余暂停，滑进视野再起播。
+     原来的 IntersectionObserver 在 transform 位移方案下判定不准（框外的卡也算可见），
+     结果十几路同时解码，滚动自然发涩；这里改成定时按矩形扫描，路数可控 */
+  let sweepTimer = null;
   const visPreviews = new Set();
   let previewSweep = null;
-  /* iOS 同时可解码的视频路数很有限，预览并发压到 2 路，其余给静帧 */
   const IS_IOS = /iP(hone|ad|od)/.test(navigator.platform || '') ||
     (/Mac/.test(navigator.platform || '') && 'ontouchend' in document);
+  /* iOS 同时解码路数很有限；超出的卡靠"预热"留一帧画面，不至于黑框 */
+  const VIS_LIMIT = IS_IOS ? 8 : 20;
 
-  /* iOS 上 play() 常在数据还没到时被拒，这里统一做"拒绝后等数据再试一次" */
+  /* 候选预览：框内可见的一律静音播放，滑出视野就暂停，不做限流也不主动让路 */
   function previewPlay(v) {
+    if (!v || !v.isConnected || !v.paused) return;
+    v.muted = true;
+    v.playsInline = true;
+    let p; try { p = v.play(); } catch (e) { p = null; }
+    if (p && p.catch) p.catch(() => {});
+  }
+  /* 旧的预热队列保留为空壳：调用点已统一走 previewPlay */
+  const warmQueue = [];
+  let warmTimer = null;
+  function pumpWarm() {
+    if (!warmQueue.length) { clearInterval(warmTimer); warmTimer = null; return; }
+    const v = warmQueue.shift();
     if (!v || !v.isConnected) return;
-    v.preload = 'auto';
-    let p;
-    try { p = v.play(); } catch (e) { p = null; }
-    if (p && p.catch) p.catch(() => {
-      if (v.__retryBound) return;
-      v.__retryBound = true;
-      const retry = () => { try { const q = v.play(); if (q && q.catch) q.catch(() => {}); } catch (e) {} };
-      v.addEventListener('loadeddata', retry, { once: true });
-      v.addEventListener('canplay', retry, { once: true });
-    });
+    previewPlay(v);
   }
-  /* 候选一律真播放：可见就播，滑出视野才暂停。不做抽帧、不建副本，预览就是视频本身 */
-  function refreshPreviewPlay() {
-    visPreviews.forEach(v => {
-      if (v.isConnected) previewPlay(v);
-    });
+  function queueWarm(v) {
+    if (!v || v.__warmed || warmQueue.indexOf(v) >= 0) return;
+    warmQueue.push(v);
+    if (!warmTimer) warmTimer = setInterval(pumpWarm, IS_IOS ? 900 : 400);
   }
+  function clearWarm() {
+    warmQueue.length = 0;
+    if (warmTimer) { clearInterval(warmTimer); warmTimer = null; }
+  }
+  /* 候选预览扫描：框内可见的一律播，滑出视野暂停；超出候选框时重算滚动开关。
+     位置用缓存长度累加算出来，一张卡都不读布局——原来每 280ms 扫一遍 rect 也是一顿一顿的来源 */
+  function updateVisiblePreviews() {
+    if (!root.classList.contains('show') || !listEl) return;
+    const cards = ensureTrack().children;
+    if (!cards.length) return;
+    /* 有卡还没量过长度（刚加入尚未量）时补量一次，避免漏播 */
+    if (!geoTotal || !cards[0].__len) measureStep();
+    const wasOverflow = hasOverflow;
+    refreshOverflow();
+    if (wasOverflow !== hasOverflow) {
+      if (!hasOverflow) { scrollPos = 0; applyShift(); }
+      else if (mmState.scrollOn) { startAutoScroll(); }
+    }
+    const vertical = isVertical();
+    const boxLen = vertical ? listEl.clientHeight : listEl.clientWidth;
+    let pos = 0;
+    for (let i = 0; i < cards.length; i++) {
+      const c = cards[i];
+      const len = c.__len || 0;
+      const v = c.__vid || c.querySelector('video');
+      if (v && len) {
+        /* 可见性按排列方向判断：竖排看上下，横排看左右 */
+        const start = pos - scrollPos;
+        const inView = (start + len) > -4 && start < boxLen + 4;
+        if (inView) previewPlay(v);
+        else if (!v.paused) v.pause();
+      }
+      pos += len + geoGap;
+    }
+    visPreviews.clear();
+  }
+  function refreshPreviewPlay() { updateVisiblePreviews(); }
   /* 增删卡片、切滚动开关后延迟再扫一遍，等布局稳定 */
   function schedulePreviewSweep() {
     clearTimeout(previewSweep);
     previewSweep = setTimeout(() => { refreshPreviewPlay(); }, 400);
   }
   function setupCardObserver() {
-    if (cardObserver || !('IntersectionObserver' in window)) return;
-    cardObserver = new IntersectionObserver(entries => {
-      entries.forEach(en => {
-        const v = en.target;
-        if (en.isIntersecting) visPreviews.add(v);
-        else { visPreviews.delete(v); if (!v.paused) v.pause(); }
-      });
-      refreshPreviewPlay();
-    }, { root: listEl, threshold: 0.1, rootMargin: '160px 0px 160px 0px' });
+    if (sweepTimer) return;
+    sweepTimer = setInterval(updateVisiblePreviews, 280);
+  }
+  function stopCardObserver() {
+    if (sweepTimer) { clearInterval(sweepTimer); sweepTimer = null; }
   }
 
   function createCard(v, i) {
     const card = document.createElement('div');
     card.className = 'mm-card' + (i === mmState.active ? ' active' : '');
+    /* 先给一个和排列方向匹配的猜测比例：横排按 16:9、竖排按 9:16。
+       否则横排时先按竖屏算成一条细卡，元数据一到突然变宽，看着就是一跳 */
+    card.style.setProperty('--ar', isVertical() ? (9 / 16) : (16 / 9));
 
     const vid = document.createElement('video');
     vid.src = v.src;
@@ -2366,10 +2902,12 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     vid.addEventListener('loadedmetadata', () => {
       const r = vid.videoWidth && vid.videoHeight ? vid.videoWidth / vid.videoHeight : 9 / 16;
       card.style.setProperty('--ar', r);
+      /* 宽高比到位后卡片尺寸会变（横排靠它算宽），步长和"是否超出候选框"必须重算，
+         否则滚动位移与真实卡宽对不上，看着就是一跳一跳。多张卡一起到时合并成一帧再量 */
+      scheduleMeasure();
     });
-    vid.addEventListener('loadeddata', () => schedulePreviewSweep());
-    if (cardObserver) cardObserver.observe(vid);
-    if (!cardObserver) previewPlay(vid);
+    vid.addEventListener('loadeddata', () => { schedulePreviewSweep(); previewPlay(vid); });
+    card.__vid = vid;
 
     const idx = document.createElement('div'); idx.className = 'idx';
     const track = document.createElement('div'); track.className = 'track';
@@ -2424,8 +2962,9 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
 
   function renderList() {
     visPreviews.clear();
-    listEl.innerHTML = '';
-    mmState.videos.forEach((v, i) => listEl.appendChild(createCard(v, i)));
+    const t = ensureTrack();
+    t.innerHTML = '';
+    mmState.videos.forEach((v, i) => t.appendChild(createCard(v, i)));
     buildLoop();
     schedulePreviewSweep();
   }
@@ -2459,18 +2998,25 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
 
   function bindEnded() {
     if (!mainSlot || !mainSlot.media) return;
-    const m = mainSlot.media;
-    m.onended = () => {
-      /* 已被切走或非当前主窗，忽略；长直播流/异常缓冲不视为正常播完 */
-      if (mainSlot && mainSlot.media !== m) return;
+    const slot = mainSlot;
+    const m = slot.media;
+    const handler = () => {
+      /* 已被切走或媒体已被换掉，忽略；长直播流/异常缓冲不视为正常播完 */
+      if (mainSlot !== slot || slot.media !== m) return;
       if (!m.duration || !isFinite(m.duration)) return;
       if (m.readyState < 2) return;
       const n = mmState.videos.length;
-      if (n <= 1) return;
+      if (n <= 1) { m.loop = !!mmState.loop; return; }
       let next = mmState.active + 1;
       if (next >= n) { if (mmState.loop) next = 0; else return; }
-      switchMain(next);
+      switchMain(next, true);
     };
+    m.onended = handler;
+    /* onended 是单例属性，重建媒体/别的逻辑可能覆盖它；再挂一个 ended 监听做双保险 */
+    if (!m.__mmEndedBound) {
+      m.__mmEndedBound = true;
+      m.addEventListener('ended', handler);
+    }
   }
 
   /* 解绑主窗结束监听，避免后台旧槽位的 ended 回调误触发切换 */
@@ -2478,7 +3024,78 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     if (slot && slot.media) slot.media.onended = null;
   }
 
+  /* 只做"播完自动下一个"的绑定核对；不再自动改声音/自动续播，
+     否则用户点暂停、点静音会被后台逻辑抢回去（点了没反应） */
+  (() => {
+    const tick = () => { try { if (root && root.classList.contains('show')) bindEnded(); } catch (e) {} };
+    tick();
+    setInterval(tick, 700);
+  })();
+
   /* 切入主窗兜底：HLS 媒体若被脱离则重新附着，并触发播放，避免候选在播而主窗空白 */
+  /* ---------- iOS 解码额度：进主次时暂停网格视频（画面保留），退出时恢复 ---------- */
+  let gridPausedByMM = [];
+  function pauseGridForMM() {
+    gridPausedByMM = [];
+    if (!IS_IOS) return;
+    state.slots.forEach(s => {
+      if (s.media && s.el.style.display !== 'none' && !s.media.paused) {
+        try { s.media.pause(); gridPausedByMM.push(s); } catch (e) {}
+      }
+    });
+  }
+  function resumeGridAfterMM() {
+    if (!IS_IOS || !gridPausedByMM.length) { gridPausedByMM = []; return; }
+    gridPausedByMM.forEach(s => {
+      if (!s.media) return;
+      try { const p = s.media.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    });
+    gridPausedByMM = [];
+  }
+
+  /* ---------- 切后台/回前台：停扫描与预热，回来补一次手动重试 ---------- */
+  let bgPaused = false;
+  document.addEventListener('visibilitychange', () => {
+    if (!root.classList.contains('show')) return;
+    if (document.visibilityState === 'hidden') {
+      stopAutoScroll();
+      stopCardObserver();
+      clearWarm();
+      clearTimeout(previewSweep);
+      mmState.videos.forEach(v => { try { if (v.slot && v.slot.media) v.slot.media.pause(); } catch (e) {} });
+      bgPaused = true;
+    } else {
+      setupCardObserver();
+      startAutoScroll();
+      schedulePreviewSweep();
+      if (bgPaused) { bgPaused = false; if (mainSlot) ensureMainPlaying(mainSlot); }
+    }
+  });
+
+  /* 自动切台（播完下一个 / 全屏里滑动切换）：iOS 在没有用户手势时会拒绝"未静音"的 play()，
+     结果就是停在暂停态、只显示一条控制栏。这里先静音起播，等 playing 真起来再把静音/音量还原。 */
+  function autoPlaySlot(slot) {
+    if (!slot || !slot.media) return;
+    const m = slot.media;
+    const wantVol = (typeof slot.volume === 'number') ? slot.volume : 1;
+    if (slot.muted) { ensureMainPlaying(slot); return; }
+    m.muted = true;
+    ensureMainPlaying(slot);
+    const restore = () => {
+      m.removeEventListener('playing', restore);
+      clearTimeout(timer);
+      if (mainSlot !== slot) return;
+      m.muted = false;
+      m.volume = wantVol;
+      slot.muted = false;
+      slot.volume = wantVol;
+      if (slot.volRange) slot.volRange.value = wantVol;
+      markMainAudio();
+    };
+    const timer = setTimeout(restore, 1500);
+    m.addEventListener('playing', restore);
+  }
+
   function ensureMainPlaying(slot) {
     if (!slot || !slot.media) return;
     const m = slot.media;
@@ -2505,7 +3122,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     }, 1600);
   }
 
-  function switchMain(i) {
+  function switchMain(i, auto) {
     if (!mmState.videos[i] || !mmState.videos[i].slot) return;
     mmState.active = i;
     const v = mmState.videos[i];
@@ -2513,7 +3130,15 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
       detachEnded(mainSlot);
       mountMain(v.slot);
     }
-    ensureMainPlaying(v.slot);
+    /* 换过来的这一路本来就在后台静音播着：直接拉回 0 秒继续播（不换源、不重建，iOS 不需要重新授权） */
+    const nm = v.slot.media;
+    if (nm) { try { nm.currentTime = 0; } catch (e) {} }
+    v.slot._userPaused = false;
+    if (auto) autoPlaySlot(v.slot); else ensureMainPlaying(v.slot);
+    /* 起播被系统拒掉时补一次，别让主窗空着 */
+    setTimeout(() => {
+      if (v.slot.media && v.slot.media.paused) { if (auto) autoPlaySlot(v.slot); else ensureMainPlaying(v.slot); }
+    }, 900);
     bindEnded();
     updateActiveClass();
     markMainAudio();
@@ -2525,14 +3150,18 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
   /* 从网格当前视频复制源到主次独立槽位（共享源，不占用网格槽、不改动网格布局） */
   function seedFromSlots() {
     mmState.videos = [];
+    let skipped = 0;
     visibleSlots().forEach(s => {
       if (!s.media) return;
-      const url = s.objUrl || s.srcUrl || (s.media.currentSrc || '');
+      /* 优先用原始链接：本地文件是 blob:，无法在独立槽位复用，跳过而不是留空卡 */
+      const url = s.srcUrl || s.objUrl || (s.media.currentSrc || '');
       if (!url) return;
+      if (/^blob:/i.test(url)) { skipped++; return; }
       const name = nameOf(s);
       const slot = makeMmSlot({ url, title: name }, true);
       mmState.videos.push({ slot, own: false, shared: true, objUrl: null, file: null, name, src: url });
     });
+    if (skipped) toast(skipped + ' 路本地文件无法同步到主次，请用链接方式添加');
   }
 
   /* ---------- 添加（复用四路弹窗：本地多选 / 网络 mp4·m3u8·mp3），主次独立槽位，不限数量 ---------- */
@@ -2551,7 +3180,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     const slot = makeMmSlot({ url: src, title: name }, false);
     const item = { slot, own: true, shared: false, objUrl, file, name, src };
     mmState.videos.push(item);
-    listEl.appendChild(createCard(item, mmState.videos.length - 1));
+    ensureTrack().appendChild(createCard(item, mmState.videos.length - 1));
     buildLoop();
     schedulePreviewSweep();
     if (mmState.videos.length === 1) switchMain(0); else updateActiveClass();
@@ -2580,6 +3209,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     applyOrientation();
     startAutoScroll();
     syncAllAudio();
+    pauseGridForMM();
     refreshWakeLock();
     setTimeout(refreshWakeLock, 800);
     if (bModeBtn) bModeBtn.classList.add('on');
@@ -2595,6 +3225,8 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
 
   function exitMM() {
     closeModal && closeModal();
+    /* 先退出纯全屏，把主窗容器搬回舞台，再销毁槽位 */
+    if (ifsOn) exitImmersive(true);
     root.classList.remove('show');
     stopAutoScroll();
     setEditMode(false);
@@ -2610,7 +3242,9 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     mmKeeplist.length = 0;
     visPreviews.clear();
     clearTimeout(previewSweep);
-    listEl.innerHTML = '';
+    stopCardObserver();
+    clearWarm();
+    if (trackEl) trackEl.innerHTML = '';
 
     /* 重置被主次独立槽位污染的全局选中状态 */
     state.activeSlot = null;
@@ -2619,6 +3253,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     /* 退出主次：恢复网格音量规则 */
     mmAudioActive = false;
     syncAllAudio();
+    resumeGridAfterMM();
     refreshWakeLock();
 
     if (bModeBtn) bModeBtn.classList.remove('on');
@@ -2672,6 +3307,11 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     listEl.querySelectorAll('video').forEach(x => x.loop = mmState.loop);
     if (mainSlot && mainSlot.media) mainSlot.media.loop = mmState.loop;
   });
+  bindSwitch(document.getElementById('mmSwCtrl'), 'ctrlAuto', () => {
+    if (!mainSlot || !mainSlot.el) return;
+    if (mmState.ctrlAuto) armMainCtrlIdle();
+    else { clearTimeout(mainSlot._idleTimer); mainSlot.el.classList.add('idle'); }
+  });
   bindSwitch(document.getElementById('mmSwScroll'), 'scrollOn', () => {
     if (mmState.scrollOn) {
       buildLoop();
@@ -2679,8 +3319,8 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     } else {
       stopAutoScroll();
       scrollPos = 0;
-      listEl.scrollTop = 0;
-      listEl.scrollLeft = 0;
+      applyShift();
+      measureStep();
     }
     refreshPreviewPlay();
   });
@@ -2704,6 +3344,128 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
   /* 供外层唤醒锁判断：主次主窗在播即视为“有播放” */
   mmPlayingHook = () => root.classList.contains('show') &&
     mmState.videos.some(v => v.slot && v.slot.media && !v.slot.media.paused && !v.slot.media.ended);
+
+  /* ===== [IFS-MODE-BEGIN] 方式一：纯全屏复用主次主窗；回滚时整段删到 IFS-MODE-END ===== */
+  /* ============ 纯全屏（沉浸）模式 ============
+     方式一：不新建任何播放器实例，只把主次主窗容器 #mmMainWrap 整体搬到全屏层。
+     同一个 video 元素，不换源、不重建、不重新申请播放许可，旋转尺寸由
+     ResizeObserver 自动接管；退出时原样搬回主次舞台，画面继续播、不回 0 秒。
+     手势：左右滑动 = 上一个 / 下一个，双指捏合或下滑 = 退出；桌面端双击 / Esc = 退出。 */
+  let ifsRoot = null, ifsOn = false;
+
+  function ifsLayer() {
+    if (ifsRoot) return ifsRoot;
+    ifsRoot = document.createElement('div');
+    ifsRoot.id = 'ifsRoot';
+    ifsRoot.style.cssText = 'position:fixed;inset:0;z-index:70;background:#000;display:none;align-items:center;justify-content:center;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none';
+    document.body.appendChild(ifsRoot);
+    bindIfsGestures(ifsRoot);
+    /* 双击退出：捕获阶段先拦下，避免冒泡到主窗触发主次设置弹窗 */
+    ifsRoot.addEventListener('dblclick', e => {
+      if (!ifsOn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      exitImmersive();
+    }, true);
+    return ifsRoot;
+  }
+
+  function enterImmersive() {
+    if (ifsOn || !mainSlot) return;
+    ifsOn = true;
+    /* 候选列表此刻不可见，停掉自动滚动省电 */
+    stopAutoScroll();
+    root.style.visibility = 'hidden';
+    ifsLayer();
+    ifsRoot.appendChild(mainWrap);
+    ifsRoot.style.display = 'flex';
+    mainWrap.style.width = '100%';
+    mainWrap.style.height = '100%';
+    /* 容器整块换了父节点，iOS 偶尔会把播放按停在暂停态：进来立刻拉一次播放 */
+    clearTimeout(mainSlot._idleTimer);
+    if (!mmState.ctrlAuto) mainSlot.el.classList.add('idle');
+    ensureMainPlaying(mainSlot);
+    requestAnimationFrame(() => { if (mainSlot) mainSlot.fitRotated(); armMainCtrlIdle(); });
+    toast('左右滑动切换 · 双指捏合或下滑退出');
+  }
+
+  function exitImmersive(silent) {
+    if (!ifsOn) return;
+    ifsOn = false;
+    ifsRoot.style.display = 'none';
+    mainWrap.style.width = '';
+    mainWrap.style.height = '';
+    /* 搬回主次舞台，保持原顺序（主窗 → 候选列表） */
+    stage.insertBefore(mainWrap, listEl);
+    root.style.visibility = '';
+    if (mmState.scrollOn) startAutoScroll();
+    requestAnimationFrame(() => { if (mainSlot) mainSlot.fitRotated(); armMainCtrlIdle(); });
+    if (!silent) toast('已退出全屏');
+  }
+
+  function ifsSwipe(dir) {
+    const n = mmState.videos.length;
+    if (n <= 1) return;
+    let i = mmState.active + dir;
+    if (i < 0) i = mmState.loop ? n - 1 : 0;
+    if (i >= n) i = mmState.loop ? 0 : n - 1;
+    if (i !== mmState.active) switchMain(i, true);
+  }
+
+  function bindIfsGestures(el) {
+    let g = null;
+    const dist = ts => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
+    el.addEventListener('touchstart', e => {
+      if (!ifsOn) return;
+      if (e.touches.length >= 2) { g = { kind: 'pinch', d0: dist(e.touches), done: false }; return; }
+      const t = e.touches[0];
+      if (!t) return;
+      g = { kind: 'swipe', x0: t.clientX, y0: t.clientY, t0: Date.now(), done: false };
+    }, { passive: true });
+    el.addEventListener('touchmove', e => {
+      if (!g || g.done) return;
+      if (g.kind === 'pinch') {
+        if (e.touches.length < 2) return;
+        /* 双指收拢：要收到起始间距的六成以下才算，避免两指轻碰就退出 */
+        if (dist(e.touches) < (g.d0 || 1) * 0.6) { g.done = true; exitImmersive(); }
+        return;
+      }
+      const t = e.touches[0];
+      if (!t) return;
+      const dy = t.clientY - g.y0;
+      /* 下滑退出要是明确纵向动作：从底部控制条区域起手不算，纵向够长、横向分量小、还要有速度 */
+      if (g.y0 < el.clientHeight - 110 && dy > 110 && Math.abs(t.clientX - g.x0) < dy / 2.2 &&
+          dy / Math.max(1, Date.now() - g.t0) > 0.2) { g.done = true; exitImmersive(); }
+    }, { passive: true });
+    el.addEventListener('touchend', e => {
+      if (!g || g.done) { if (!e.touches.length) g = null; return; }
+      if (g.kind === 'pinch') { if (!e.touches.length) g = null; return; }
+      const t = e.changedTouches[0];
+      if (!t) { g = null; return; }
+      const dx = t.clientX - g.x0, dy = t.clientY - g.y0, dt = Date.now() - g.t0;
+      if (dt < 700 && Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+        ifsSwipe(dx < 0 ? 1 : -1);
+      } else if (dy >= 110 && dy > Math.abs(dx) * 2.2 && g.y0 < el.clientHeight - 110) {
+        exitImmersive();
+      }
+      g = null;
+    }, { passive: true });
+    document.addEventListener('keydown', e => { if (ifsOn && e.key === 'Escape') exitImmersive(); });
+  }
+
+  /* 给外层（网格槽位的「更多」菜单）一个入口：只有主次在显示、且点的就是主窗时才接管 */
+  window.__mmImmersive = {
+    isOn() { return ifsOn; },
+    tryEnter(slot) {
+      /* 已经在全屏里再点一次「全屏」= 退出；不改按钮、不加新控件 */
+      if (ifsOn) { exitImmersive(); return true; }
+      if (!root.classList.contains('show') || !mainSlot || slot !== mainSlot) return false;
+      enterImmersive();
+      return true;
+    },
+    exit() { exitImmersive(); }
+  };
+  /* ===== [IFS-MODE-END] ===== */
 
   mainWrap.addEventListener('dblclick', openSetting);
 })();
