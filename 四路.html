@@ -393,16 +393,9 @@ select.cfg-input{appearance:none;-webkit-appearance:none}
     <div class="mm-sheet-head"><h2>主次播放设置</h2></div>
 
     <div class="cfg-group">
-      <div class="cfg-label">竖屏候选列表位置</div>
-      <div class="mm-segment" data-kind="por">
+      <div class="cfg-label">候选列表位置（横竖屏共用）</div>
+      <div class="mm-segment" data-kind="pos">
         <button data-v="top">上</button><button data-v="bottom">下</button><button data-v="left">左</button><button data-v="right" class="on">右</button>
-      </div>
-    </div>
-
-    <div class="cfg-group">
-      <div class="cfg-label">横屏候选列表位置</div>
-      <div class="mm-segment" data-kind="lan">
-        <button data-v="top">上</button><button data-v="bottom" class="on">下</button><button data-v="left">左</button><button data-v="right">右</button>
       </div>
     </div>
 
@@ -616,7 +609,6 @@ select.cfg-input{appearance:none;-webkit-appearance:none}
           <button class="cfg-btn primary" id="cfgRepoSave">保存设置</button>
         </div>
         <div class="cfg-note" id="cfgRemoteStatus">读取公开配置不需要令牌；只有上传、删除时才临时输入 PAT。</div>
-        <div class="cfg-note" id="cfgRemoteUrl" style="margin-top:6px;font-size:12px;word-break:break-all;opacity:.75"></div>
       </div>
 
       <div class="cfg-group">
@@ -627,16 +619,13 @@ select.cfg-input{appearance:none;-webkit-appearance:none}
           <button class="cfg-btn primary" id="cfgUpload">同步到远程</button>
           <button class="cfg-btn danger" id="cfgDeleteRemote">删除远程配置</button>
         </div>
-        <div class="cfg-row" style="margin-top:8px">
-          <button class="cfg-btn" id="cfgCopyLog">复制诊断日志</button>
-        </div>
-        <div class="cfg-note">PAT 只需勾选该配置仓库的 Contents 读写权限；不勾选「记住」时，提交完成即丢弃，不写入任何存储。手机上拉取不到时，点「复制诊断日志」把内容发出来即可定位。</div>
+        <div class="cfg-note">PAT 只勾选该配置仓库的 Contents 读写权限即可；删除只能删掉自己上传的配置。</div>
       </div>
 
       <div class="cfg-group">
         <div class="cfg-label">云端配置列表</div>
         <div class="cfg-list" id="cfgRemoteList"></div>
-        <div class="cfg-note">远程配置为公共基础配置，本地 localStorage 优先级更高；加载会覆盖本地，需二次确认。</div>
+        <div class="cfg-note">自己的配置会存在本机，刷新后仍在；别人的配置是临时加载，刷新即清空。加载会覆盖本地设置，需二次确认，内置布局不受影响。</div>
       </div>
     </div>
 
@@ -2739,7 +2728,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => listEl.addEventListener(ev, endDrag));
 
   const mmState = {
-    porPos: 'right', lanPos: 'bottom', size: 'standard',
+    porPos: 'right', lanPos: 'right', size: 'standard',
     showProgress: true, audioFollowMain: true, loop: true,
     active: 0, editMode: false, videos: [], scrollOn: false, scrollSpeed: 3,
     /* 主窗控制条：默认隐藏，轻点才出现；设置里打开「主窗控制条」才自动弹出 */
@@ -3450,8 +3439,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
       seg.querySelectorAll('button').forEach(b => b.classList.remove('on'));
       btn.classList.add('on');
       const kind = seg.dataset.kind, val = btn.dataset.v;
-      if (kind === 'por') mmState.porPos = val;
-      if (kind === 'lan') mmState.lanPos = val;
+      if (kind === 'pos') { mmState.porPos = val; mmState.lanPos = val; }
       if (kind === 'size') mmState.size = val;
       applyOrientation();
     });
@@ -3706,12 +3694,16 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
   var STAMP_KEY = 'splitPlayerCfgStamp_v1';   /* 本地配置时间基准，用于版本差异比较 */
   var REPO_KEY = 'splitPlayerRemoteRepo_v1';  /* 只存仓库地址，绝不存令牌 */
   var WARN_KEY = 'splitPlayerCfgWarned_v1';
+  var OWNER_KEY = 'splitPlayerCfgOwners_v1';   /* 本机用过的 GitHub 账号（上传者身份），用于区分"我的/他人" */
+  var MINE_KEY = 'splitPlayerRemoteMine_v1';   /* 自己上传过的配置（持久保存，刷新仍在） */
   var REMOTE_MAX = 40;
   var ITEM_MAX = 24;
   var PBKDF2_ITER = 150000;
 
   var byId = function (id) { return document.getElementById(id); };
-  var remoteList = [];
+  var remoteList = [];      /* 列表展示用的合并结果 */
+  var remoteMine = [];      /* 自己上传的：落本地，刷新仍在 */
+  var remoteOthers = [];    /* 别人上传的：只在内存，刷新即清空 */
 
   /* ---------------- 小工具 ---------------- */
   function num(v, def, min, max) {
@@ -4232,6 +4224,36 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
   function saveRepo(rc) {
     try { localStorage.setItem(REPO_KEY, JSON.stringify(normRepo(rc))); } catch (e) {}
   }
+
+  /* ---------------- 归属：谁上传的配置，只有本人能删 ---------------- */
+  function loadOwners() {
+    try {
+      var a = JSON.parse(localStorage.getItem(OWNER_KEY) || '[]');
+      return Array.isArray(a) ? a.map(String) : [];
+    } catch (e) { return []; }
+  }
+  function rememberOwner(login) {
+    if (!login) return;
+    var a = loadOwners();
+    if (a.indexOf(String(login)) < 0) {
+      a.push(String(login));
+      try { localStorage.setItem(OWNER_KEY, JSON.stringify(a)); } catch (e) {}
+    }
+  }
+  function isMine(e) {
+    if (!e || !e.owner) return false;
+    return loadOwners().indexOf(String(e.owner)) >= 0;
+  }
+  /* 自己上传的配置落在本地，刷新/重开仍在；别人的配置只存在于内存，刷新即清空 */
+  function saveMine(list) {
+    try { localStorage.setItem(MINE_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function loadMine() {
+    try {
+      var a = JSON.parse(localStorage.getItem(MINE_KEY) || '[]');
+      return Array.isArray(a) ? a.filter(function (x) { return x && x.config; }) : [];
+    } catch (e) { return []; }
+  }
   /* 兼容多种写法：owner/repo、github.com/owner/repo、raw 直链、jsDelivr 直链、owner.github.io 主页 */
   function parseRepoInput(text) {
     var t = String(text || '').trim().replace(/\s+/g, '');
@@ -4280,63 +4302,10 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     var el = byId('cfgRemoteStatus');
     if (el) el.textContent = msg;
   }
-  /* 面板里直接展示「这次实际请求的地址」，手机上可点开和 Pages 直链对照 */
-  function showRemoteUrl(url) {
-    var box = byId('cfgRemoteUrl');
-    if (!box) return;
-    box.textContent = '';
-    if (!url) return;
-    var a = document.createElement('a');
-    a.href = url;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.textContent = url;
-    a.style.color = 'var(--accent, #4da3ff)';
-    a.style.wordBreak = 'break-all';
-    box.appendChild(a);
-  }
 
-  /* ---------------- 诊断日志：拉取全过程都打到控制台，同时留一份给手机复制 ---------------- */
-  var LOG_TAG = '[分屏配置]';
-  var LOG_BUF = [];
-  function pushLog(level, args) {
-    try {
-      var line = new Date().toTimeString().slice(0, 8) + ' ' + level + ' ' + Array.prototype.map.call(args, function (x) {
-        if (typeof x === 'string') return x;
-        try { return JSON.stringify(x); } catch (e) { return String(x); }
-      }).join(' ');
-      LOG_BUF.push(line);
-      if (LOG_BUF.length > 400) LOG_BUF.shift();
-    } catch (e) {}
-  }
-  function cfgLog() {
-    pushLog('·', arguments);
-    try {
-      var a = Array.prototype.slice.call(arguments);
-      a.unshift(LOG_TAG);
-      console.log.apply(console, a);
-    } catch (e) {}
-  }
-  function cfgWarn() {
-    pushLog('!', arguments);
-    try {
-      var a = Array.prototype.slice.call(arguments);
-      a.unshift(LOG_TAG);
-      console.warn.apply(console, a);
-    } catch (e) {}
-  }
-  function copyDiagLog() {
-    var href = '', ua = '';
-    try { href = location.href || ''; } catch (e) {}
-    try { ua = navigator.userAgent || ''; } catch (e) {}
-    var head = '四路播放器配置诊断 ' + new Date().toLocaleString() + '\nUA: ' + ua +
-      '\n入口: ' + href + '\n----------------\n';
-    var text = head + LOG_BUF.join('\n');
-    copyText(text).then(function (ok) {
-      toast(ok ? ('已复制 ' + LOG_BUF.length + ' 行诊断日志') : '复制失败，请长按选择文本');
-      if (!ok) cfgWarn('日志内容：\n' + text);
-    });
-  }
+  /* 调试日志已移除：按需求不再向控制台输出任何配置相关日志 */
+  function cfgLog() {}
+  function cfgWarn() {}
 
   /* ---------------- 带超时的网络请求（统一 no-store，避免 CDN/内核缓存） ---------------- */
   var NET_TIMEOUT = 12000;
@@ -4541,6 +4510,21 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     });
   }
 
+  /* 用 PAT 换取 GitHub 账号，用来判定"这条配置是不是我上传的" */
+  function ghWhoami(token) {
+    if (!token) return Promise.reject(new Error('请填写 GitHub PAT'));
+    return netFetch('https://api.github.com/user', { headers: ghHeaders(token) }).then(function (res) {
+      if (res.status === 401) throw new Error('令牌无效或已过期（401）');
+      if (res.status === 403) throw new Error('权限不足或触发限流（403）');
+      if (!res.ok) throw new Error('无法校验令牌身份（' + res.status + '）');
+      return res.json();
+    }).then(function (u) {
+      var login = String((u && u.login) || '');
+      if (!login) throw new Error('令牌没有返回账号信息');
+      return login;
+    });
+  }
+
   /* expireAt 判定：
      · 空 / 0 / 负数      → 永久有效
      · 数字时间戳        → 必须大于当前时间才有效（秒级时间戳自动 ×1000）
@@ -4655,7 +4639,6 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
         return Promise.reject(new Error(msg));
       }
       var c = cands[i];
-      showRemoteUrl(c.url);
       cfgLog('--- 尝试 [' + c.kind + '] ' + c.url);
 
       function handleText(txt, transport) {
@@ -4711,10 +4694,11 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
       main.className = 'ci-main';
       var nm = document.createElement('div');
       nm.className = 'ci-name';
-      nm.textContent = e.name || ('配置 ' + (i + 1));
+      nm.textContent = (e.name || ('配置 ' + (i + 1))) + (isMine(e) ? ' · 我的' : '');
       var sub = document.createElement('div');
       sub.className = 'ci-sub';
-      sub.textContent = '更新 ' + fmtTime(e.updatedAt) + (e.expireAt ? ' · 过期 ' + fmtTime(e.expireAt) : ' · 永不过期');
+      sub.textContent = '更新 ' + fmtTime(e.updatedAt) + (e.expireAt ? ' · 过期 ' + fmtTime(e.expireAt) : ' · 永不过期') +
+        (isMine(e) ? ' · 本机保存' : ' · 临时（刷新后清空）');
       main.appendChild(nm);
       main.appendChild(sub);
 
@@ -4738,19 +4722,29 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     try {
       cfg = normalizeConfig(e.config, label);
     } catch (err) {
-      cfgWarn(label + ' 失败：' + err.message);
-      toast('云端配置不合法：' + err.message + '（详见诊断日志）');
+      toast('云端配置不合法：' + err.message);
       return;
     }
     try {
       applyConfig(cfg, { layoutOnly: layoutOnly });
     } catch (err2) {
-      cfgWarn(label + ' 应用失败：' + (err2.message || err2));
       toast('云端配置应用失败：' + (err2.message || '未知错误'));
       return;
     }
-    cfgLog(label + ' 加载成功：布局 ' + (cfg.layoutId || '-') + ' · 自定义 ' + cfg.customs.length + ' 套 · 视频 ' + cfg.items.length + ' 个');
     toast('已加载云端配置：' + (e.name || '未命名'));
+  }
+
+  /* 拉到列表后统一处理：我的进本地，别人的只留在内存 */
+  function applyFetchedList(list) {
+    var mine = [], others = [];
+    (list || []).forEach(function (e) {
+      if (isMine(e)) mine.push(e); else others.push(e);
+    });
+    saveMine(mine);
+    remoteMine = mine;
+    remoteOthers = others;
+    remoteList = mine.concat(others);
+    renderRemoteList();
   }
 
   /* ---------------- 启动自动拉取 + 版本差异提示 ---------------- */
@@ -4779,18 +4773,16 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
 
   function autoFetchRemote() {
     var rc = loadRepo();
-    if (!rc.owner || !rc.repo) { cfgLog('未配置仓库，跳过自动拉取'); return; }
-    cfgLog('页面启动，自动拉取云端配置…');
+    if (!rc.owner || !rc.repo) return;
     fetchRemote({ repo: rc }).then(function (list) {
-      remoteList = list;
-      renderRemoteList();
+      applyFetchedList(list);
       setRemoteStatus(list.length
-        ? ('已自动拉取 ' + list.length + ' 条云端配置，可在下方选择加载（详细过程见控制台）')
-        : '已连上仓库，但没有可用条目（都在过期或没有 config 字段，详见控制台日志）');
+        ? ('已拉取 ' + remoteMine.length + ' 条自己的配置（本机保存）+ ' + remoteOthers.length + ' 条他人的（临时）')
+        : '已连上仓库，但没有可用条目（可能全部过期或缺少内容）');
       maybeVersionWarn(list);
     }).catch(function (e) {
-      cfgWarn('自动拉取失败，已保留本地配置继续使用：' + ((e && e.message) || e));
-      setRemoteStatus('自动拉取失败（不影响本地使用）：' + ((e && e.message) || '网络异常') + ' · 控制台可看每个地址的详情');
+      /* 网络异常：仅保留本地已保存的自己的配置，不影响播放 */
+      setRemoteStatus('自动拉取失败（不影响使用）：' + ((e && e.message) || '网络异常'));
     });
   }
 
@@ -4799,18 +4791,14 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     try { rc = readRepoInputsNoSave(); } catch (e) { rc = null; }
     if (!rc) { switchTab('remote'); toast('仓库填写不正确，示例：yourname/split-player-config 或 xxxx.github.io'); return; }
     saveRepo(rc);
-    setRemoteStatus('正在拉取…（打不开列表时按 F12 / Safari 连接电脑查看控制台日志）');
-    cfgLog('手动拉取：' + rc.owner + '/' + rc.repo + ' · ' + rc.branch + ' · ' + rc.path);
+    setRemoteStatus('正在拉取…');
     fetchRemote({ repo: rc }).then(function (list) {
-      remoteList = list;
-      renderRemoteList();
+      applyFetchedList(list);
       setRemoteStatus(list.length
-        ? ('已拉取 ' + list.length + ' 条配置（已过滤过期条目）')
-        : '连上仓库了，但没有可用条目：可能全部过期、缺少 config 字段，或被过期判断过滤，详见控制台');
+        ? ('已拉取 ' + remoteMine.length + ' 条自己的配置（本机保存）+ ' + remoteOthers.length + ' 条他人的（临时）')
+        : '连上仓库了，但没有可用条目：可能全部过期或缺少内容');
     }).catch(function (e) {
-      var msg = (e && e.message) || '未知错误';
-      setRemoteStatus('拉取失败：' + msg + ' · 已尝试 raw / Pages / jsDelivr，控制台可看到每个地址的状态码');
-      cfgWarn('手动拉取失败：' + msg);
+      setRemoteStatus('拉取失败：' + ((e && e.message) || '未知错误'));
     });
   };
   byId('cfgRepoSave').onclick = function () {
@@ -4819,9 +4807,9 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
   byId('cfgRepoClear').onclick = function () {
     saveRepo({ owner: '', repo: '' });
     fillRepoInputs();
-    remoteList = [];
+    remoteMine = []; remoteOthers = []; remoteList = [];
     renderRemoteList();
-    setRemoteStatus('已清空仓库设置');
+    setRemoteStatus('已清空仓库设置（本机保存的自己的配置保留）');
   };
 
   /* ---------------- 同步到远程 ---------------- */
@@ -4846,32 +4834,40 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     }).then(function (v) {
       if (!v) return;
       setRemoteStatus('正在提交…');
-      return ghGet(rc, v.token).then(function (head) {
-        var list = [];
-        if (head && head.content) {
-          try {
-            var arr = JSON.parse(textFromB64(String(head.content).replace(/\s+/g, '')));
-            if (Array.isArray(arr)) list = arr;
-          } catch (e) { list = []; }
-        }
-        var entry = {
-          name: v.name,
-          expireAt: v.expire ? new Date(v.expire).toISOString() : '',
-          updatedAt: nowIso(),
-          config: captureConfig(true),
-        };
-        var i = -1;
-        list.forEach(function (x, k) { if (x && x.name === v.name) i = k; });
-        if (i >= 0) list[i] = entry; else list.push(entry);
-        if (list.length > REMOTE_MAX) list = list.slice(list.length - REMOTE_MAX);
-        return ghPut(rc, v.token, JSON.stringify(list, null, 2), 'update config: ' + v.name, head ? head.sha : null)
-          .then(function () {
-            patAfterUse(v.token);
-            remoteList = filterExpired(list);
-            renderRemoteList();
-            setRemoteStatus('已提交「' + v.name + '」 · ' + fmtTime(entry.updatedAt) + '（raw/Pages 缓存约 1 分钟内刷新，可点「拉取云端列表」查最新）');
-            toast('已同步到远程仓库');
-          });
+      /* 先用 PAT 换出账号，上传的每条配置都记上 owner，删除时可据此判定归属 */
+      return ghWhoami(v.token).then(function (login) {
+        rememberOwner(login);
+        return ghGet(rc, v.token).then(function (head) {
+          var list = [];
+          if (head && head.content) {
+            try {
+              var arr = JSON.parse(textFromB64(String(head.content).replace(/\s+/g, '')));
+              if (Array.isArray(arr)) list = arr;
+            } catch (e) { list = []; }
+          }
+          var entry = {
+            name: v.name,
+            owner: login,
+            expireAt: v.expire ? new Date(v.expire).toISOString() : '',
+            updatedAt: nowIso(),
+            config: captureConfig(true),
+          };
+          var i = -1;
+          list.forEach(function (x, k) { if (x && x.name === v.name) i = k; });
+          /* 别人的同名配置不允许覆盖 */
+          if (i >= 0 && list[i] && list[i].owner && list[i].owner !== login) {
+            throw new Error('同名配置由「' + list[i].owner + '」创建，请换一个名称');
+          }
+          if (i >= 0) list[i] = entry; else list.push(entry);
+          if (list.length > REMOTE_MAX) list = list.slice(list.length - REMOTE_MAX);
+          return ghPut(rc, v.token, JSON.stringify(list, null, 2), 'update config: ' + v.name, head ? head.sha : null)
+            .then(function () {
+              patAfterUse(v.token);
+              applyFetchedList(filterExpired(list));
+              setRemoteStatus('已提交「' + v.name + '」 · ' + fmtTime(entry.updatedAt) + '（已存到本机，刷新仍在）');
+              toast('已同步到远程仓库');
+            });
+        });
       });
     }).catch(function (e) {
       setRemoteStatus('提交失败：' + (e.message || '未知错误'));
@@ -4879,32 +4875,26 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     });
   };
 
-  /* ---------------- 删除远程配置 ---------------- */
+  /* ---------------- 删除远程配置：只有创建者本人能删 ---------------- */
   byId('cfgDeleteRemote').onclick = function () {
     var rc;
     try { rc = readRepoInputs(); } catch (e) { switchTab('remote'); toast(e.message); return; }
 
-    var start = remoteList.length ? Promise.resolve(remoteList) : fetchRemote().catch(function () { return []; });
-    start.then(function (entries) {
-      remoteList = entries || [];
-      renderRemoteList();
-      var options = remoteList.map(function (e, i) {
-        return { value: String(i), text: e.name || ('配置 ' + (i + 1)) };
-      });
-      options.push({ value: 'all', text: '整份远程配置文件' });
-
-      return cfgDialog({
-        title: '删除远程配置',
-        message: '删除后网页端无法恢复（GitHub 提交历史里仍可找回）。',
-        fields: [
-          { key: 'target', label: '删除范围', type: 'select', options: options },
-          { key: 'token', label: 'GitHub PAT', type: 'password', value: patLoad(), placeholder: 'github_pat_… 或 ghp_…', hint: patStorageOk() ? '勾选「本次标签页临时记住 PAT」时才会保留在 sessionStorage；否则删除完成即丢弃。' : '无痕/受限模式：PAT 只用于本次删除，立刻丢弃。' },
-        ],
-        validate: function (v) { return v.token ? '' : '请填写 GitHub PAT'; },
-        okText: '删除',
-      }).then(function (v) {
-        if (!v) return;
-        setRemoteStatus('正在删除…');
+    cfgDialog({
+      title: '删除远程配置',
+      message: '只有上传者本人能删除自己创建的配置。先输入当时使用的 PAT 校验身份，令牌仅用于本次操作。',
+      fields: [{
+        key: 'token', label: 'GitHub PAT', type: 'password', value: patLoad(),
+        placeholder: 'github_pat_… 或 ghp_…',
+        hint: '需要该配置仓库的 Contents 读写权限。',
+      }],
+      validate: function (v) { return v.token ? '' : '请填写 GitHub PAT'; },
+      okText: '校验身份',
+    }).then(function (v) {
+      if (!v) return;
+      setRemoteStatus('正在校验身份…');
+      return ghWhoami(v.token).then(function (login) {
+        rememberOwner(login);
         return ghGet(rc, v.token).then(function (head) {
           if (!head || !head.sha) throw new Error('远程配置文件不存在');
           var list = [];
@@ -4913,34 +4903,52 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
             if (Array.isArray(arr)) list = arr;
           } catch (e) { list = []; }
 
-          if (v.target === 'all') {
-            return ghDelete(rc, v.token, head.sha, 'delete config file').then(function () {
-              patAfterUse(v.token);
-              remoteList = [];
-              renderRemoteList();
-              setRemoteStatus('已删除整份远程配置文件');
-              toast('已删除远程配置');
-            });
+          var mine = list.filter(function (x) { return x && x.owner === login; });
+          if (!mine.length) {
+            throw new Error('账号 ' + login + ' 没有在这里上传过配置，不能删除别人的配置');
           }
+          var options = mine.map(function (e, i) {
+            return { value: String(i), text: e.name || ('配置 ' + (i + 1)) };
+          });
+          var allMine = mine.length === list.length;
+          if (allMine) options.push({ value: 'all', text: '整份配置文件（全部由你上传）' });
 
-          var pick = remoteList[Number(v.target)];
-          var name = pick ? pick.name : '';
-          var out = list.filter(function (x) { return !(x && x.name === name); });
-          if (!out.length) {
-            return ghDelete(rc, v.token, head.sha, 'delete config file').then(function () {
+          return cfgDialog({
+            title: '删除远程配置',
+            message: '账号 ' + login + ' 名下可删除 ' + mine.length + ' 条' + (allMine ? '（远程文件全部属于你）' : '，其他人的配置不在此列'),
+            fields: [{ key: 'target', label: '删除哪一条', type: 'select', options: options }],
+            okText: '删除',
+          }).then(function (v2) {
+            if (!v2) return;
+            setRemoteStatus('正在删除…');
+
+            if (v2.target === 'all') {
+              return ghDelete(rc, v.token, head.sha, 'delete config file').then(function () {
+                patAfterUse(v.token);
+                applyFetchedList([]);
+                setRemoteStatus('已删除整份远程配置文件');
+                toast('已删除远程配置');
+              });
+            }
+
+            var pick = mine[Number(v2.target)];
+            if (!pick) throw new Error('选择已失效，请重新打开');
+            var name = pick.name;
+            var out = list.filter(function (x) { return !(x && x.name === name); });
+            if (!out.length) {
+              return ghDelete(rc, v.token, head.sha, 'delete config file').then(function () {
+                patAfterUse(v.token);
+                applyFetchedList([]);
+                setRemoteStatus('最后一条已删除，远程文件一并移除');
+                toast('已删除远程配置');
+              });
+            }
+            return ghPut(rc, v.token, JSON.stringify(out, null, 2), 'delete config: ' + name, head.sha).then(function () {
               patAfterUse(v.token);
-              remoteList = [];
-              renderRemoteList();
-              setRemoteStatus('最后一条已删除，远程文件一并移除');
+              applyFetchedList(filterExpired(out));
+              setRemoteStatus('已删除「' + name + '」，剩余 ' + remoteList.length + ' 条（云端缓存约 1 分钟内刷新）');
               toast('已删除远程配置');
             });
-          }
-          return ghPut(rc, v.token, JSON.stringify(out, null, 2), 'delete config: ' + name, head.sha).then(function () {
-            patAfterUse(v.token);
-            remoteList = filterExpired(out);
-            renderRemoteList();
-            setRemoteStatus('已删除「' + name + '」，剩余 ' + remoteList.length + ' 条（云端缓存约 1 分钟内刷新）');
-            toast('已删除远程配置');
           });
         });
       });
@@ -4951,15 +4959,13 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
   };
 
   /* ---------------- 启动 ---------------- */
+  /* 自己上传过的配置从本地恢复；别人的属于临时数据，刷新后自动清空 */
+  remoteMine = loadMine();
+  remoteOthers = [];
+  remoteList = remoteMine.slice();
   renderRemoteList();
   fillRepoInputs();
   syncPatUi();
-  byId('cfgCopyLog').onclick = function () { copyDiagLog(); };
-  cfgLog('配置模块版本：v4 · 构建 ' + new Date().toISOString().slice(0, 10) + '（手机上可对比这一行确认是否为新文件）');
-  var proto = '-', ua = '-';
-  try { proto = location.protocol; } catch (e) {}
-  try { ua = navigator.userAgent || '-'; } catch (e) {}
-  cfgLog('运行环境：' + ua + ' | 页面协议 ' + proto + ' | sessionStorage ' + (patStorageOk() ? '可用' : '不可用（无痕/受限）'));
   setTimeout(autoFetchRemote, 1200);
 })();
 </script>
