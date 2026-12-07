@@ -616,15 +616,18 @@ select.cfg-input{appearance:none;-webkit-appearance:none}
           <button class="cfg-btn primary" id="cfgRepoSave">保存设置</button>
         </div>
         <div class="cfg-note" id="cfgRemoteStatus">读取公开配置不需要令牌；只有上传、删除时才临时输入 PAT。</div>
+        <div class="cfg-note" id="cfgRemoteUrl" style="margin-top:6px;font-size:12px;word-break:break-all;opacity:.75"></div>
       </div>
 
       <div class="cfg-group">
         <div class="cfg-label">远程操作</div>
-        <div class="cfg-row">
+        <label class="cfg-check" style="margin-bottom:8px"><input type="checkbox" id="cfgRememberPat"> 本次标签页临时记住 PAT</label>
+        <div class="cfg-note" id="cfgPatTip" style="margin-top:0">勾选后 PAT 只存在当前标签页，关闭标签自动清除；读取公开配置始终不需要令牌。</div>
+        <div class="cfg-row" style="margin-top:10px">
           <button class="cfg-btn primary" id="cfgUpload">同步到远程</button>
           <button class="cfg-btn danger" id="cfgDeleteRemote">删除远程配置</button>
         </div>
-        <div class="cfg-note">PAT 只需勾选该配置仓库的 Contents 读写权限，提交完成即丢弃，不会保存到任何地方。</div>
+        <div class="cfg-note">PAT 只需勾选该配置仓库的 Contents 读写权限；不勾选「记住」时，提交完成即丢弃，不写入任何存储。</div>
       </div>
 
       <div class="cfg-group">
@@ -4029,7 +4032,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     byId('cfgTabLocal').hidden = name !== 'local';
     byId('cfgTabRemote').hidden = name !== 'remote';
   }
-  function openCfg() { fillRepoInputs(); mask.classList.add('show'); }
+  function openCfg() { fillRepoInputs(); syncPatUi(); mask.classList.add('show'); }
   function closeCfg() { mask.classList.remove('show'); }
 
   Array.prototype.forEach.call(document.querySelectorAll('#cfgMask .cfg-tabs button'), function (b) {
@@ -4162,7 +4165,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
       owner: String(o.owner || '').trim(),
       repo: String(o.repo || '').trim(),
       branch: String(o.branch || 'main').trim() || 'main',
-      path: String(o.path || 'configs.json').trim().replace(/^\/+/, '') || 'configs.json',
+      path: String(o.path || 'configs.json').trim().replace(/^\.?\/*/, '') || 'configs.json',
     };
   }
   function loadRepo() {
@@ -4175,10 +4178,21 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
   function saveRepo(rc) {
     try { localStorage.setItem(REPO_KEY, JSON.stringify(normRepo(rc))); } catch (e) {}
   }
+  /* 兼容多种写法：owner/repo、github.com/owner/repo、raw 直链、jsDelivr 直链、owner.github.io 主页 */
   function parseRepoInput(text) {
-    var t = String(text || '').trim();
-    var m = /github\.com\/([^\/\s]+)\/([^\/\s#?]+)/i.exec(t);
-    if (m) return { owner: m[1], repo: m[2].replace(/\.git$/i, '') };
+    var t = String(text || '').trim().replace(/\s+/g, '');
+    if (!t) return null;
+    var m;
+    m = /^https?:\/\/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/([^\/]+)\/(.+)$/i.exec(t);
+    if (m) return { owner: m[1], repo: m[2], branch: m[3], path: m[4].split('?')[0] };
+    m = /^https?:\/\/cdn\.jsdelivr\.net\/gh\/([^\/]+)\/([^\/@]+)@([^\/]+)\/(.+)$/i.exec(t);
+    if (m) return { owner: m[1], repo: m[2], branch: m[3], path: m[4].split('?')[0] };
+    m = /^https?:\/\/([^\/.]+)\.github\.io(?:\/(.*))?$/i.exec(t);
+    if (m) return { owner: m[1], repo: m[1] + '.github.io', path: (m[2] || '').split('?')[0] };
+    m = /^([\w-]+)\.github\.io(?:\/(.*))?$/i.exec(t);
+    if (m) return { owner: m[1], repo: m[1] + '.github.io', path: (m[2] || '').split('?')[0] };
+    m = /github\.com\/([^\/]+)\/([^\/#?]+)(?:\/blob\/([^\/]+)\/(.+?))?(?:[?#]|$)/i.exec(t);
+    if (m) return { owner: m[1], repo: m[2].replace(/\.git$/i, ''), branch: m[3] || '', path: m[4] || '' };
     m = /^([\w.-]+)\/([\w.-]+)$/.exec(t);
     if (m) return { owner: m[1], repo: m[2].replace(/\.git$/i, '') };
     return null;
@@ -4189,19 +4203,155 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     byId('cfgRepoBranch').value = rc.branch;
     byId('cfgRepoPath').value = rc.path;
   }
-  function readRepoInputs() {
+  /* 读表单但不落盘：用于「拉取」这种不该顺带改配置的动作 */
+  function readRepoInputsNoSave() {
     var parsed = parseRepoInput(byId('cfgRepoName').value);
-    if (!parsed) throw new Error('仓库填写不正确，示例：yourname/split-player-config');
-    var rc = normRepo({
+    if (!parsed) return null;
+    if (parsed.branch) byId('cfgRepoBranch').value = parsed.branch;
+    if (parsed.path) byId('cfgRepoPath').value = parsed.path;
+    return normRepo({
       owner: parsed.owner, repo: parsed.repo,
       branch: byId('cfgRepoBranch').value, path: byId('cfgRepoPath').value,
     });
+  }
+  function readRepoInputs() {
+    if (!parseRepoInput(byId('cfgRepoName').value)) {
+      throw new Error('仓库填写不正确，示例：yourname/split-player-config');
+    }
+    var rc = readRepoInputsNoSave();
     saveRepo(rc);
     return rc;
   }
   function setRemoteStatus(msg) {
     var el = byId('cfgRemoteStatus');
     if (el) el.textContent = msg;
+  }
+  /* 面板里直接展示「这次实际请求的地址」，手机上可点开和 Pages 直链对照 */
+  function showRemoteUrl(url) {
+    var box = byId('cfgRemoteUrl');
+    if (!box) return;
+    box.textContent = '';
+    if (!url) return;
+    var a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = url;
+    a.style.color = 'var(--accent, #4da3ff)';
+    a.style.wordBreak = 'break-all';
+    box.appendChild(a);
+  }
+
+  /* ---------------- 诊断日志：拉取全过程都打到控制台 ---------------- */
+  var LOG_TAG = '[分屏配置]';
+  function cfgLog() {
+    try {
+      var a = Array.prototype.slice.call(arguments);
+      a.unshift(LOG_TAG);
+      console.log.apply(console, a);
+    } catch (e) {}
+  }
+  function cfgWarn() {
+    try {
+      var a = Array.prototype.slice.call(arguments);
+      a.unshift(LOG_TAG);
+      console.warn.apply(console, a);
+    } catch (e) {}
+  }
+
+  /* ---------------- 带超时的网络请求（统一 no-store，避免 CDN/内核缓存） ---------------- */
+  var NET_TIMEOUT = 12000;
+  function netFetch(url, opt) {
+    opt = opt || {};
+    var ctrl = null, timer = 0, limit = opt.timeout || NET_TIMEOUT;
+    var init = {
+      method: opt.method || 'GET',
+      headers: opt.headers || {},
+      cache: 'no-store',
+      credentials: 'omit',
+      mode: 'cors',
+      redirect: 'follow',
+    };
+    if (opt.body != null) init.body = opt.body;
+    try {
+      if (typeof AbortController === 'function') {
+        ctrl = new AbortController();
+        init.signal = ctrl.signal;
+        timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, limit);
+      }
+    } catch (e) {}
+    var t0 = Date.now();
+    cfgLog('请求 →', init.method, url);
+    return fetch(url, init).then(function (res) {
+      if (timer) { clearTimeout(timer); timer = 0; }
+      var ct = '-';
+      try { ct = (res.headers && res.headers.get && res.headers.get('content-type')) || '-'; } catch (e) {}
+      cfgLog('响应 ←', res.status, res.statusText || '', (Date.now() - t0) + 'ms', '| type:', res.type || '-', '| content-type:', ct);
+      return res;
+    }, function (err) {
+      if (timer) { clearTimeout(timer); timer = 0; }
+      var msg = (err && err.name === 'AbortError')
+        ? ('请求超时（' + Math.round(limit / 1000) + ' 秒无响应）')
+        : ((err && err.message) || '网络请求失败');
+      cfgWarn('请求失败 ✕', url, '|', msg);
+      var e2 = new Error(msg);
+      e2.__net = true;
+      throw e2;
+    });
+  }
+
+  /* ---------------- PAT：只允许在本次标签页内临时记住 ---------------- */
+  var PAT_KEY = 'splitPlayerPat_v1';
+  var patMem = '';   /* 内存兜底：sessionStorage 不可用（无痕/受限）时只在当前页面有效 */
+
+  function storageOk(kind) {
+    try {
+      var s = (kind === 'local') ? window.localStorage : window.sessionStorage;
+      if (!s) return false;
+      var k = '__probe' + Date.now();
+      s.setItem(k, '1');
+      s.removeItem(k);
+      return true;
+    } catch (e) { return false; }
+  }
+  function patStorageOk() { return storageOk('session'); }
+  function patLoad() {
+    if (!patStorageOk()) return patMem;
+    try { return window.sessionStorage.getItem(PAT_KEY) || patMem; } catch (e) { return patMem; }
+  }
+  function patSave(v) {
+    patMem = v || '';
+    if (!patStorageOk()) { cfgWarn('当前为无痕/受限模式，PAT 只存在当前页面内存里'); return; }
+    try {
+      if (v) window.sessionStorage.setItem(PAT_KEY, v);
+      else window.sessionStorage.removeItem(PAT_KEY);
+    } catch (e) {}
+  }
+  function patClear() {
+    patMem = '';
+    try { window.sessionStorage.removeItem(PAT_KEY); } catch (e) {}
+  }
+  function patRememberOn() {
+    var el = byId('cfgRememberPat');
+    return !!(el && el.checked);
+  }
+  /* 用完令牌：勾了「本次记住」才写 sessionStorage，否则立刻清掉 */
+  function patAfterUse(token) {
+    if (patRememberOn() && patStorageOk()) { patSave(token); cfgLog('PAT 已记到本次标签页（关闭标签即失效）'); }
+    else { patClear(); cfgLog('PAT 未保留，已丢弃'); }
+  }
+  function syncPatUi() {
+    var el = byId('cfgRememberPat');
+    if (!el) return;
+    var ok = patStorageOk();
+    el.disabled = !ok;
+    el.checked = ok ? !!patLoad() : false;
+    var tip = byId('cfgPatTip');
+    if (tip) {
+      tip.textContent = ok
+        ? '勾选后 PAT 只存在当前标签页的 sessionStorage 里，关闭标签自动清除；仍不建议在公用电脑勾选。'
+        : '当前浏览器处于无痕/受限模式，无法记住 PAT，每次上传或删除都需要重新输入。';
+    }
   }
 
   /* ---------------- GitHub 读写 ---------------- */
@@ -4211,6 +4361,32 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
   function rawUrl(rc) {
     return 'https://raw.githubusercontent.com/' + encodeURIComponent(rc.owner) + '/' +
       encodeURIComponent(rc.repo) + '/' + encodeURIComponent(rc.branch) + '/' + encPath(rc.path);
+  }
+  function isHomeRepo(rc) { return /\.github\.io$/i.test(rc.repo); }
+  /* GitHub Pages 地址：主页仓库是 owner.github.io/文件，普通仓库是 owner.github.io/仓库名/文件 */
+  function pagesUrl(rc) {
+    var host = 'https://' + encodeURIComponent(rc.owner.toLowerCase()) + '.github.io/';
+    return isHomeRepo(rc) ? (host + encPath(rc.path)) : (host + encodeURIComponent(rc.repo) + '/' + encPath(rc.path));
+  }
+  function jsdelivrUrl(rc) {
+    return 'https://cdn.jsdelivr.net/gh/' + encodeURIComponent(rc.owner) + '/' +
+      encodeURIComponent(rc.repo) + '@' + encodeURIComponent(rc.branch) + '/' + encPath(rc.path);
+  }
+  function withStamp(url) {
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + '_t=' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+  }
+  /* 候选地址：raw 最稳，其次是 Pages 直链，最后 jsDelivr 兜底；分支写错时再补一次 master/main */
+  function readCandidates(rc) {
+    var list = [];
+    list.push({ kind: isHomeRepo(rc) ? 'raw(主页仓库)' : 'raw', url: withStamp(rawUrl(rc)) });
+    list.push({ kind: 'pages', url: withStamp(pagesUrl(rc)) });
+    list.push({ kind: 'jsdelivr', url: withStamp(jsdelivrUrl(rc)) });
+    var alt = rc.branch === 'main' ? 'master' : (rc.branch === 'master' ? 'main' : '');
+    if (alt) {
+      var rc2 = normRepo({ owner: rc.owner, repo: rc.repo, branch: alt, path: rc.path });
+      list.push({ kind: 'raw(备用分支 ' + alt + ')', url: withStamp(rawUrl(rc2)) });
+    }
+    return list;
   }
   function contentsUrl(rc) {
     return 'https://api.github.com/repos/' + rc.owner + '/' + rc.repo + '/contents/' + encPath(rc.path);
@@ -4229,8 +4405,8 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     return 'GitHub 返回错误 ' + status;
   }
   function ghGet(rc, token) {
-    return fetch(contentsUrl(rc) + '?ref=' + encodeURIComponent(rc.branch) + '&t=' + Date.now(), {
-      headers: ghHeaders(token), cache: 'no-store',
+    return netFetch(contentsUrl(rc) + '?ref=' + encodeURIComponent(rc.branch) + '&_t=' + Date.now(), {
+      headers: ghHeaders(token),
     }).then(function (res) {
       if (res.status === 404) return null;
       if (!res.ok) throw new Error(ghErr(res.status));
@@ -4242,7 +4418,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     if (sha) body.sha = sha;
     var headers = ghHeaders(token);
     headers['Content-Type'] = 'application/json';
-    return fetch(contentsUrl(rc), { method: 'PUT', headers: headers, body: JSON.stringify(body) })
+    return netFetch(contentsUrl(rc), { method: 'PUT', headers: headers, body: JSON.stringify(body) })
       .then(function (res) {
         if (!res.ok) throw new Error(ghErr(res.status));
         return res.json();
@@ -4251,7 +4427,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
   function ghDelete(rc, token, sha, message) {
     var headers = ghHeaders(token);
     headers['Content-Type'] = 'application/json';
-    return fetch(contentsUrl(rc), {
+    return netFetch(contentsUrl(rc), {
       method: 'DELETE', headers: headers,
       body: JSON.stringify({ message: message || 'delete configs', sha: sha, branch: rc.branch }),
     }).then(function (res) {
@@ -4260,32 +4436,134 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
     });
   }
 
-  function filterExpired(list) {
+  /* expireAt 判定：
+     · 空 / 0 / 负数      → 永久有效
+     · 数字时间戳        → 必须大于当前时间才有效（秒级时间戳自动 ×1000）
+     · 日期字符串        → Date.parse 后比较，解析不了按永久处理并告警 */
+  function expireOf(e) {
+    var raw = e ? e.expireAt : undefined;
     var now = Date.now();
-    return (Array.isArray(list) ? list : []).filter(function (e) {
-      if (!e || typeof e !== 'object') return false;
-      var cfg = e.config;
-      if (!cfg || typeof cfg !== 'object') return false;
-      var ex = e.expireAt ? Date.parse(e.expireAt) : NaN;
-      if (isFinite(ex) && ex <= now) return false;   /* 过期条目直接过滤 */
-      return true;
-    });
+    if (raw === undefined || raw === null || raw === '' || raw === false) {
+      return { state: 'forever', kind: '空值=永久', at: 0 };
+    }
+    var s = String(raw).trim();
+    if (typeof raw === 'number' || /^-?\d+(\.\d+)?$/.test(s)) {
+      var n = Number(raw);
+      if (!isFinite(n) || n <= 0) return { state: 'forever', kind: '0/负数=永久', at: 0 };
+      if (n < 1e11) { n = n * 1000; return { state: n > now ? 'alive' : 'expired', kind: '秒级时间戳', at: n }; }
+      return { state: n > now ? 'alive' : 'expired', kind: '毫秒时间戳', at: n };
+    }
+    var t = Date.parse(s);
+    if (!isFinite(t)) return { state: 'forever', kind: '无法解析=按永久', at: 0 };
+    return { state: t > now ? 'alive' : 'expired', kind: '日期字符串', at: t };
   }
 
-  function fetchRemote() {
-    var rc = loadRepo();
-    if (!rc.owner || !rc.repo) return Promise.reject(new Error('还没有设置配置仓库'));
-    return fetch(rawUrl(rc) + '?t=' + Date.now(), { cache: 'no-store' }).then(function (res) {
-      if (res.status === 404) return [];
-      if (!res.ok) throw new Error('读取失败（' + res.status + '），仓库需为公开仓库');
-      return res.text();
-    }).then(function (txt) {
-      if (Array.isArray(txt)) return [];
-      var arr;
-      try { arr = JSON.parse(txt); } catch (e) { throw new Error('远程配置不是合法 JSON'); }
-      if (!Array.isArray(arr)) throw new Error('远程配置应为数组');
-      return filterExpired(arr).slice(0, REMOTE_MAX);
+  function filterExpired(list) {
+    var src = Array.isArray(list) ? list : [];
+    var now = Date.now();
+    var out = [];
+    cfgLog('过期过滤开始：当前时间 ' + new Date(now).toLocaleString() + '（' + now + '），原始 ' + src.length + ' 条');
+    src.forEach(function (e, i) {
+      var tag = '#' + (i + 1);
+      if (!e || typeof e !== 'object' || Array.isArray(e)) {
+        cfgWarn('  条目' + tag + ' 不是配置对象，跳过');
+        return;
+      }
+      var cfg = e.config;
+      if (!cfg || typeof cfg !== 'object') {
+        /* 容错：有的文件用 data / payload 承载配置 */
+        if (e.data && typeof e.data === 'object') { cfg = e.data; e.config = cfg; cfgWarn('  条目' + tag + ' 用 data 字段承载配置，已自动接管'); }
+        else if (e.payload && typeof e.payload === 'object') { cfg = e.payload; e.config = cfg; cfgWarn('  条目' + tag + ' 用 payload 字段承载配置，已自动接管'); }
+        else { cfgWarn('  条目' + tag + '「' + (e.name || '未命名') + '」没有 config 字段，跳过'); return; }
+      }
+      var name = e.name || ('配置' + (i + 1));
+      var ex = expireOf(e);
+      var tail = (ex.at ? '，' + new Date(ex.at).toLocaleString() : '');
+      var line = '  条目' + tag + '「' + name + '」expireAt=' + JSON.stringify(e.expireAt === undefined ? null : e.expireAt) +
+        ' → ' + ex.state + '（' + ex.kind + tail + '）';
+      if (ex.state === 'expired') { cfgWarn(line + ' ⇒ 已过期，过滤'); return; }
+      cfgLog(line + ' ⇒ 保留');
+      out.push(e);
     });
+    cfgLog('过期过滤结束：可用 ' + out.length + ' 条');
+    return out;
+  }
+
+  /* 解析远程文本：容错 BOM、包了一层对象、单条对象等情况 */
+  function parseRemoteText(txt) {
+    var text = String(txt == null ? '' : txt).replace(/^\uFEFF/, '').trim();
+    if (!text) throw new Error('返回内容为空（文件可能是空的，或路径指向了目录）');
+    if (text.charAt(0) === '<') throw new Error('返回的是网页 HTML 而不是 JSON（地址可能指向 404 页面或目录）');
+    var data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      var a = text.indexOf('['), b = text.lastIndexOf(']');
+      if (a >= 0 && b > a) { try { data = JSON.parse(text.slice(a, b + 1)); } catch (e2) { data = undefined; } }
+      if (data === undefined) throw new Error('JSON 解析失败：' + ((e && e.message) || '格式错误'));
+      cfgWarn('原文不是完整 JSON，已截取 [ ... ] 片段容错解析');
+    }
+    var arr = null;
+    if (Array.isArray(data)) arr = data;
+    else if (data && typeof data === 'object') {
+      var keys = ['configs', 'list', 'items', 'data'];
+      for (var i = 0; i < keys.length; i++) {
+        if (Array.isArray(data[keys[i]])) { arr = data[keys[i]]; cfgLog('顶层是对象，已取用 ' + keys[i] + ' 数组'); break; }
+      }
+      if (!arr && data.config && typeof data.config === 'object') { arr = [data]; cfgLog('顶层是单条配置对象，按 1 条处理'); }
+    }
+    if (!arr) throw new Error('结构不对：期望 JSON 数组，实际拿到 ' + (data === null ? 'null' : typeof data));
+    return arr;
+  }
+
+  function fetchRemote(opts) {
+    opts = opts || {};
+    var rc = opts.repo || null;
+    if (!rc) { try { rc = readRepoInputsNoSave(); } catch (e) { rc = null; } }
+    if (!rc) rc = loadRepo();
+    if (!rc || !rc.owner || !rc.repo) return Promise.reject(new Error('还没有填写配置仓库（owner/repo）'));
+
+    var cands = readCandidates(rc);
+    cfgLog('=== 开始拉取 ===');
+    cfgLog('仓库：' + rc.owner + '/' + rc.repo + ' | 类型：' + (isHomeRepo(rc) ? 'GitHub Pages 主页仓库' : '普通仓库') +
+      ' | 分支：' + rc.branch + ' | 文件：' + rc.path);
+    cfgLog('候选地址 ' + cands.length + ' 个：' + cands.map(function (c) { return c.kind; }).join(' → '));
+
+    var lastErr = null;
+    function tryAt(i) {
+      if (i >= cands.length) {
+        cfgWarn('=== 拉取失败：所有候选地址都不可用 ===');
+        var msg = lastErr ? lastErr.message : '全部地址请求失败';
+        try {
+          if (location.protocol === 'file:') {
+            msg += '（当前页面以本地文件方式打开，部分浏览器会拦截跨域请求，建议用 https 地址打开播放器）';
+          }
+        } catch (e) {}
+        return Promise.reject(new Error(msg));
+      }
+      var c = cands[i];
+      showRemoteUrl(c.url);
+      cfgLog('--- 尝试 [' + c.kind + '] ' + c.url);
+      return netFetch(c.url).then(function (res) {
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status + (res.status === 404 ? '（分支/文件不存在，或仓库不公开）' : ''));
+        }
+        return res.text();
+      }).then(function (txt) {
+        cfgLog('返回原文 ' + txt.length + ' 字节：\n' + txt.slice(0, 1000) + (txt.length > 1000 ? '\n…（后面还有 ' + (txt.length - 1000) + ' 字节）' : ''));
+        var arr = parseRemoteText(txt);
+        cfgLog('解析结果：' + arr.length + ' 条');
+        var list = filterExpired(arr);
+        if (list.length > REMOTE_MAX) cfgLog('超过上限，只保留前 ' + REMOTE_MAX + ' 条');
+        cfgLog('=== 拉取成功：' + list.length + ' 条可用 ===');
+        return list.slice(0, REMOTE_MAX);
+      }).catch(function (e) {
+        lastErr = e;
+        cfgWarn('[' + c.kind + '] 失败：' + ((e && e.message) || e));
+        return tryAt(i + 1);
+      });
+    }
+    return tryAt(0);
   }
 
   /* ---------------- 云端列表渲染 ---------------- */
@@ -4359,24 +4637,39 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
 
   function autoFetchRemote() {
     var rc = loadRepo();
-    if (!rc.owner || !rc.repo) return;
-    fetchRemote().then(function (list) {
+    if (!rc.owner || !rc.repo) { cfgLog('未配置仓库，跳过自动拉取'); return; }
+    cfgLog('页面启动，自动拉取云端配置…');
+    fetchRemote({ repo: rc }).then(function (list) {
       remoteList = list;
       renderRemoteList();
-      if (list.length) setRemoteStatus('已自动拉取 ' + list.length + ' 条云端配置，可在下方选择加载');
+      setRemoteStatus(list.length
+        ? ('已自动拉取 ' + list.length + ' 条云端配置，可在下方选择加载（详细过程见控制台）')
+        : '已连上仓库，但没有可用条目（都在过期或没有 config 字段，详见控制台日志）');
       maybeVersionWarn(list);
-    }).catch(function () { /* 网络异常不影响本地使用 */ });
+    }).catch(function (e) {
+      cfgWarn('自动拉取失败，已保留本地配置继续使用：' + ((e && e.message) || e));
+      setRemoteStatus('自动拉取失败（不影响本地使用）：' + ((e && e.message) || '网络异常') + ' · 控制台可看每个地址的详情');
+    });
   }
 
   byId('cfgRepoFetch').onclick = function () {
     var rc;
-    try { rc = readRepoInputs(); } catch (e) { toast(e.message); return; }
-    setRemoteStatus('正在拉取…');
-    fetchRemote().then(function (list) {
+    try { rc = readRepoInputsNoSave(); } catch (e) { rc = null; }
+    if (!rc) { switchTab('remote'); toast('仓库填写不正确，示例：yourname/split-player-config 或 xxxx.github.io'); return; }
+    saveRepo(rc);
+    setRemoteStatus('正在拉取…（打不开列表时按 F12 / Safari 连接电脑查看控制台日志）');
+    cfgLog('手动拉取：' + rc.owner + '/' + rc.repo + ' · ' + rc.branch + ' · ' + rc.path);
+    fetchRemote({ repo: rc }).then(function (list) {
       remoteList = list;
       renderRemoteList();
-      setRemoteStatus(list.length ? ('已拉取 ' + list.length + ' 条配置（已过滤过期条目）') : '仓库里还没有配置，或条目都已过期');
-    }).catch(function (e) { setRemoteStatus('拉取失败：' + (e.message || '未知错误')); });
+      setRemoteStatus(list.length
+        ? ('已拉取 ' + list.length + ' 条配置（已过滤过期条目）')
+        : '连上仓库了，但没有可用条目：可能全部过期、缺少 config 字段，或被过期判断过滤，详见控制台');
+    }).catch(function (e) {
+      var msg = (e && e.message) || '未知错误';
+      setRemoteStatus('拉取失败：' + msg + ' · 已尝试 raw / Pages / jsDelivr，控制台可看到每个地址的状态码');
+      cfgWarn('手动拉取失败：' + msg);
+    });
   };
   byId('cfgRepoSave').onclick = function () {
     try { readRepoInputs(); setRemoteStatus('仓库设置已保存'); toast('仓库设置已保存'); } catch (e) { toast(e.message); }
@@ -4400,7 +4693,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
       fields: [
         { key: 'name', label: '配置名称（同名会覆盖）', value: '配置 ' + dateStamp(), placeholder: '例如：晚间四路' },
         { key: 'expire', label: '过期时间（留空为永不过期）', type: 'datetime-local', hint: '过期的条目在前端加载时会被自动过滤。' },
-        { key: 'token', label: 'GitHub PAT', type: 'password', placeholder: 'github_pat_… 或 ghp_…', hint: '只需该配置仓库的 Contents 读写权限；提交完成即丢弃，不写入任何存储。' },
+        { key: 'token', label: 'GitHub PAT', type: 'password', value: patLoad(), placeholder: 'github_pat_… 或 ghp_…', hint: patStorageOk() ? '只需该配置仓库的 Contents 读写权限；勾选「本次标签页临时记住 PAT」才会留在 sessionStorage，关闭标签即清除。' : '无痕/受限模式：PAT 只用于本次提交，立刻丢弃。' },
       ],
       validate: function (v) {
         if (!v.name) return '请填写配置名称';
@@ -4431,9 +4724,10 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
         if (list.length > REMOTE_MAX) list = list.slice(list.length - REMOTE_MAX);
         return ghPut(rc, v.token, JSON.stringify(list, null, 2), 'update config: ' + v.name, head ? head.sha : null)
           .then(function () {
+            patAfterUse(v.token);
             remoteList = filterExpired(list);
             renderRemoteList();
-            setRemoteStatus('已提交「' + v.name + '」 · ' + fmtTime(entry.updatedAt) + '（云端缓存约 1 分钟内刷新）');
+            setRemoteStatus('已提交「' + v.name + '」 · ' + fmtTime(entry.updatedAt) + '（raw/Pages 缓存约 1 分钟内刷新，可点「拉取云端列表」查最新）');
             toast('已同步到远程仓库');
           });
       });
@@ -4462,7 +4756,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
         message: '删除后网页端无法恢复（GitHub 提交历史里仍可找回）。',
         fields: [
           { key: 'target', label: '删除范围', type: 'select', options: options },
-          { key: 'token', label: 'GitHub PAT', type: 'password', placeholder: 'github_pat_… 或 ghp_…', hint: '仅本次使用，删除完成即丢弃。' },
+          { key: 'token', label: 'GitHub PAT', type: 'password', value: patLoad(), placeholder: 'github_pat_… 或 ghp_…', hint: patStorageOk() ? '勾选「本次标签页临时记住 PAT」时才会保留在 sessionStorage；否则删除完成即丢弃。' : '无痕/受限模式：PAT 只用于本次删除，立刻丢弃。' },
         ],
         validate: function (v) { return v.token ? '' : '请填写 GitHub PAT'; },
         okText: '删除',
@@ -4479,6 +4773,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
 
           if (v.target === 'all') {
             return ghDelete(rc, v.token, head.sha, 'delete config file').then(function () {
+              patAfterUse(v.token);
               remoteList = [];
               renderRemoteList();
               setRemoteStatus('已删除整份远程配置文件');
@@ -4491,6 +4786,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
           var out = list.filter(function (x) { return !(x && x.name === name); });
           if (!out.length) {
             return ghDelete(rc, v.token, head.sha, 'delete config file').then(function () {
+              patAfterUse(v.token);
               remoteList = [];
               renderRemoteList();
               setRemoteStatus('最后一条已删除，远程文件一并移除');
@@ -4498,6 +4794,7 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
             });
           }
           return ghPut(rc, v.token, JSON.stringify(out, null, 2), 'delete config: ' + name, head.sha).then(function () {
+            patAfterUse(v.token);
             remoteList = filterExpired(out);
             renderRemoteList();
             setRemoteStatus('已删除「' + name + '」，剩余 ' + remoteList.length + ' 条（云端缓存约 1 分钟内刷新）');
@@ -4513,6 +4810,9 @@ window.addEventListener('resize', () => state.slots.forEach(s => s.fitRotated &&
 
   /* ---------------- 启动 ---------------- */
   renderRemoteList();
+  fillRepoInputs();
+  syncPatUi();
+  cfgLog('配置模块已加载；远程同步日志均以 ' + LOG_TAG + ' 开头，可在控制台过滤');
   setTimeout(autoFetchRemote, 1200);
 })();
 </script>
